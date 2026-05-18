@@ -1,0 +1,544 @@
+const express = require('express');
+const cors = require('cors');
+const path = require('path');
+const { getFrontierRouteModel } = require('./frontierRoutes');
+const {
+    clearFrontierCache,
+    FrontierError,
+} = require('./lib/frontierFaresHttp');
+const { openStore } = require('./lib/gowildStore');
+const { createGoWildCache } = require('./lib/gowildCache');
+const { createGoWildCrawler } = require('./lib/gowildCrawler');
+const { createCheapestMonthService, MAX_DAYS } = require('./lib/gowildCheapestMonth');
+const { createMultiAirlineService } = require('./lib/multiAirlineService');
+const { normalizeAirlineCode } = require('./lib/letsfgClient');
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+let frontierRoutesCache = null;
+function frontierRoutesModel() {
+    if (!frontierRoutesCache) frontierRoutesCache = getFrontierRouteModel();
+    return frontierRoutesCache;
+}
+
+/**
+ * Background crawler is OFF by default — every Frontier scrape is triggered
+ * on-demand by a user search and cached in SQLite via `gowildCache`. Set
+ * `GOWILD_CRAWLER=on` to additionally pre-warm the cache in the background.
+ */
+const gowildCrawlerEnabled = /^(1|true|yes|on)$/i.test(String(process.env.GOWILD_CRAWLER || ''));
+
+const store = openStore();
+const cache = createGoWildCache(store);
+const crawler = createGoWildCrawler(store);
+const cheapestMonth = createCheapestMonthService(cache);
+const multiAirline = createMultiAirlineService(store);
+
+app.use(cors({ origin: true }));
+app.use(express.static(path.join(__dirname, '/')));
+
+function normalizeIsoDate(raw) {
+    const s = String(raw || '').trim();
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+    if (!m) return null;
+    const y = Number(m[1]);
+    const mo = Number(m[2]);
+    const day = Number(m[3]);
+    const d = new Date(y, mo - 1, day);
+    if (d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== day) return null;
+    return `${y}-${String(mo).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function stripFareMeta(rows) {
+    return rows.map(({ fareSource, ...rest }) => rest);
+}
+
+app.get('/api/search', async (req, res) => {
+    const { origin, destination, date } = req.query;
+    const force = /^(1|true|yes)$/i.test(String(req.query.force || req.query.refresh || ''));
+
+    if (!origin || !destination || !date) {
+        return res.status(400).json({ error: 'Missing origin, destination, or date' });
+    }
+
+    const isoDate = normalizeIsoDate(date);
+    if (!isoDate) {
+        return res.status(400).json({ error: 'Invalid date — use YYYY-MM-DD' });
+    }
+
+    try {
+        const { flights, source, meta } = await cache.getOrFetch({
+            origin,
+            destination,
+            isoDate,
+            force,
+        });
+
+        res.json({
+            flights: stripFareMeta(flights),
+            meta: {
+                date: isoDate,
+                origin: meta.origin,
+                destination: meta.destination,
+                source: source || 'unknown',
+                lastScrapedAt: meta.lastScrapedAt ?? null,
+                lowestStandard: meta.lowestStandard ?? null,
+                lowestGoWild: meta.lowestGoWild ?? null,
+                lowestDiscountDen: meta.lowestDiscountDen ?? null,
+            },
+        });
+    } catch (err) {
+        const status = err instanceof FrontierError ? 502 : 500;
+        console.error('Frontier fare fetch failed:', err.code || '', err.message);
+        res.status(status).json({
+            error: err.message || 'Failed to load fares from Frontier',
+            code: err.code || 'UNKNOWN',
+        });
+    }
+});
+
+app.post('/api/search/cache/clear', (req, res) => {
+    clearFrontierCache();
+    res.json({ ok: true });
+});
+
+function cleanIata(raw) {
+    return String(raw || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+}
+
+/**
+ * Parse an `?airlines=AA,DL,UA` style query param into a Set of normalized
+ * IATA codes. Returns null when the caller didn't supply a filter so the
+ * downstream code can short-circuit. We strip any non A-Z chars and cap at
+ * 2 chars per code so junk input can't blow up the filter.
+ */
+function parseAirlinesParam(raw) {
+    if (raw == null || raw === '') return null;
+    const codes = String(raw)
+        .split(',')
+        .map(s => s.trim().toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3))
+        .filter(Boolean);
+    return codes.length ? new Set(codes) : null;
+}
+
+/**
+ * GET /api/cheapest-month
+ *   Returns the cheapest itinerary per day for the next N days on a route.
+ *   Optional ?stream=1 enables Server-Sent Events so the UI can show
+ *   real-time progress while live scrapes resolve.
+ */
+app.get('/api/cheapest-month', async (req, res) => {
+    const origin = cleanIata(req.query.origin);
+    const destination = cleanIata(req.query.destination);
+    if (origin.length !== 3 || destination.length !== 3) {
+        return res.status(400).json({ error: 'origin and destination must be 3-letter IATA codes' });
+    }
+    if (origin === destination) {
+        return res.status(400).json({ error: 'origin and destination cannot be the same airport' });
+    }
+
+    const startDate = req.query.startDate ? normalizeIsoDate(req.query.startDate) : null;
+    const endDate = req.query.endDate ? normalizeIsoDate(req.query.endDate) : null;
+    if ((req.query.startDate && !startDate) || (req.query.endDate && !endDate)) {
+        return res.status(400).json({ error: 'startDate / endDate must be YYYY-MM-DD' });
+    }
+    if (startDate && endDate && startDate > endDate) {
+        return res.status(400).json({ error: 'startDate must be on or before endDate' });
+    }
+    const days = Math.max(1, Math.min(MAX_DAYS, Number(req.query.days) || 30));
+    const startOffsetDays = Math.max(0, Math.min(180, Number(req.query.startOffsetDays) || 1));
+    const goWildOnly = /^(1|true|yes|on)$/i.test(String(req.query.goWildOnly || ''));
+    const force = /^(1|true|yes|on)$/i.test(String(req.query.force || req.query.refresh || ''));
+    const wantsStream = /^(1|true|yes|on)$/i.test(String(req.query.stream || ''));
+    const concurrency = Math.max(1, Math.min(6, Number(req.query.concurrency) || 3));
+
+    if (wantsStream) {
+        res.set({
+            'Content-Type': 'text/event-stream',
+            'Cache-Control': 'no-cache, no-transform',
+            Connection: 'keep-alive',
+            'X-Accel-Buffering': 'no',
+        });
+        res.flushHeaders?.();
+
+        const send = (event, data) => {
+            res.write(`event: ${event}\n`);
+            res.write(`data: ${JSON.stringify(data)}\n\n`);
+        };
+
+        send('start', { origin, destination, days, startOffsetDays, startDate, endDate, goWildOnly });
+
+        let closed = false;
+        req.on('close', () => { closed = true; });
+
+        try {
+            const result = await cheapestMonth.findCheapestMonth({
+                origin,
+                destination,
+                days,
+                startOffsetDays,
+                startDate,
+                endDate,
+                goWildOnly,
+                concurrency,
+                force,
+                onProgress: p => {
+                    if (closed) return;
+                    send('progress', p);
+                },
+            });
+            if (!closed) {
+                send('done', result);
+                res.end();
+            }
+        } catch (err) {
+            if (!closed) {
+                send('error', { message: err.message || String(err), code: err.code || 'UNKNOWN' });
+                res.end();
+            }
+        }
+        return;
+    }
+
+    try {
+        const result = await cheapestMonth.findCheapestMonth({
+            origin,
+            destination,
+            days,
+            startOffsetDays,
+            startDate,
+            endDate,
+            goWildOnly,
+            concurrency,
+            force,
+        });
+        res.json(result);
+    } catch (err) {
+        const status = err instanceof FrontierError ? 502 : 500;
+        console.error('cheapest-month failed:', err.code || '', err.message);
+        res.status(status).json({ error: err.message || 'cheapest-month failed', code: err.code || 'UNKNOWN' });
+    }
+});
+
+/**
+ * GET /api/compare-airlines
+ *   Streams (SSE) the cheapest itineraries from every airline LetsFG can see
+ *   for a (origin, destination) pair, one day at a time. Pair with the
+ *   existing /api/cheapest-month call — Frontier results land immediately,
+ *   then these stream in over the next minutes.
+ *
+ *   Required query: origin, destination, startDate, endDate (YYYY-MM-DD).
+ *   Optional: stream=1 (SSE; default JSON), mode (fast|full; default fast),
+ *             force=1 (bypass cache), concurrency (default 1, max 3).
+ */
+app.get('/api/compare-airlines', async (req, res) => {
+    const origin = cleanIata(req.query.origin);
+    const destination = cleanIata(req.query.destination);
+    if (origin.length !== 3 || destination.length !== 3) {
+        return res.status(400).json({ error: 'origin and destination must be 3-letter IATA codes' });
+    }
+    if (origin === destination) {
+        return res.status(400).json({ error: 'origin and destination cannot be the same airport' });
+    }
+
+    const startDate = req.query.startDate ? normalizeIsoDate(req.query.startDate) : null;
+    const endDate = req.query.endDate ? normalizeIsoDate(req.query.endDate) : null;
+    if (!startDate || !endDate) {
+        return res.status(400).json({ error: 'startDate and endDate are required (YYYY-MM-DD)' });
+    }
+    if (startDate > endDate) {
+        return res.status(400).json({ error: 'startDate must be on or before endDate' });
+    }
+
+    const mode = String(req.query.mode || 'fast').toLowerCase() === 'full' ? 'full' : 'fast';
+    const force = /^(1|true|yes|on)$/i.test(String(req.query.force || req.query.refresh || ''));
+    const wantsStream = /^(1|true|yes|on)$/i.test(String(req.query.stream || ''));
+    const concurrency = Math.max(1, Math.min(3, Number(req.query.concurrency) || 1));
+    /* Optional carrier filter — CSV like `AA,DL,UA,B6`. We still scrape every
+       connector LetsFG fans out to (its CLI doesn't expose a per-connector
+       allow-list), but we drop carriers the caller doesn't want before they
+       hit the wire so the UI stays uncluttered. Empty / missing = no filter. */
+    const allowedCarriers = parseAirlinesParam(req.query.airlines);
+    /* Flights from cache/LetsFG often have only `airline` (full name like
+       "American Airlines"), not the IATA code. Normalize before checking the
+       allow-list so the filter works against either form. */
+    const filterFlights = arr => {
+        if (!allowedCarriers) return arr;
+        return arr.filter(f => {
+            const code = String(f.airlineCode || normalizeAirlineCode(f.airline) || '').toUpperCase();
+            return allowedCarriers.has(code);
+        });
+    };
+
+    /* Build the date range up-front so we can clip to a sane upper bound. */
+    const dates = [];
+    {
+        const [y1, m1, d1] = startDate.split('-').map(Number);
+        const [y2, m2, d2] = endDate.split('-').map(Number);
+        const cur = new Date(y1, m1 - 1, d1);
+        const end = new Date(y2, m2 - 1, d2);
+        while (cur <= end) {
+            const y = cur.getFullYear();
+            const m = String(cur.getMonth() + 1).padStart(2, '0');
+            const d = String(cur.getDate()).padStart(2, '0');
+            dates.push(`${y}-${m}-${d}`);
+            cur.setDate(cur.getDate() + 1);
+        }
+    }
+    if (dates.length > MAX_DAYS) {
+        return res.status(400).json({ error: `range too long; max ${MAX_DAYS} days` });
+    }
+
+    const abort = new AbortController();
+    req.on('close', () => abort.abort());
+
+    if (wantsStream) {
+        res.set({
+            'Content-Type': 'text/event-stream',
+            'Cache-Control': 'no-cache, no-transform',
+            Connection: 'keep-alive',
+            'X-Accel-Buffering': 'no',
+        });
+        res.flushHeaders?.();
+
+        const send = (event, data) => {
+            try {
+                res.write(`event: ${event}\n`);
+                res.write(`data: ${JSON.stringify(data)}\n\n`);
+            } catch { /* socket gone */ }
+        };
+
+        send('start', {
+            origin, destination, mode, force,
+            totalDays: dates.length,
+            startDate: dates[0],
+            endDate: dates[dates.length - 1],
+        });
+
+        try {
+            const result = await multiAirline.scanRange({
+                origin, destination, dates, force, mode, concurrency,
+                signal: abort.signal,
+                onDay: (row, idx, total) => {
+                    send('day', {
+                        done: idx + 1,
+                        total,
+                        date: row.date,
+                        source: row.source,
+                        flights: filterFlights(row.flights),
+                        elapsedMs: row.elapsedMs,
+                        cacheAgeMs: row.cacheAgeMs,
+                        error: row.error || null,
+                        errorCode: row.errorCode || null,
+                    });
+                },
+            });
+            send('done', { origin: result.origin, destination: result.destination, totalDays: dates.length });
+        } catch (err) {
+            send('error', { message: err.message || String(err), code: err.code || 'UNKNOWN' });
+        } finally {
+            try { res.end(); } catch { /* ignore */ }
+        }
+        return;
+    }
+
+    try {
+        const result = await multiAirline.scanRange({
+            origin, destination, dates, force, mode, concurrency,
+            signal: abort.signal,
+        });
+        res.json({
+            origin: result.origin,
+            destination: result.destination,
+            mode,
+            window: { startDate: dates[0], endDate: dates[dates.length - 1], days: dates.length },
+            days: result.days.map(d => ({ ...d, flights: filterFlights(d.flights) })),
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message || 'compare-airlines failed', code: err.code || 'UNKNOWN' });
+    }
+});
+
+/**
+ * Single-day variant — cheap call for a "Compare on this day" button.
+ */
+app.get('/api/compare-airlines/day', async (req, res) => {
+    const origin = cleanIata(req.query.origin);
+    const destination = cleanIata(req.query.destination);
+    const date = req.query.date ? normalizeIsoDate(req.query.date) : null;
+    if (origin.length !== 3 || destination.length !== 3) {
+        return res.status(400).json({ error: 'origin/destination must be 3-letter IATA codes' });
+    }
+    if (!date) return res.status(400).json({ error: 'date required (YYYY-MM-DD)' });
+
+    const force = /^(1|true|yes|on)$/i.test(String(req.query.force || req.query.refresh || ''));
+    const mode = String(req.query.mode || 'fast').toLowerCase() === 'full' ? 'full' : 'fast';
+    const allowedCarriers = parseAirlinesParam(req.query.airlines);
+
+    const abort = new AbortController();
+    req.on('close', () => abort.abort());
+
+    try {
+        const r = await multiAirline.getOrFetch({
+            origin, destination, isoDate: date, force, mode, signal: abort.signal,
+        });
+        const flights = allowedCarriers
+            ? r.flights.filter(f => {
+                const code = String(f.airlineCode || normalizeAirlineCode(f.airline) || '').toUpperCase();
+                return allowedCarriers.has(code);
+            })
+            : r.flights;
+        res.json({
+            origin, destination, date,
+            source: r.source,
+            elapsedMs: r.elapsedMs,
+            cacheAgeMs: r.cacheAgeMs,
+            flights,
+        });
+    } catch (err) {
+        res.status(502).json({ error: err.message || 'compare-airlines/day failed', code: err.code || 'UNKNOWN' });
+    }
+});
+
+app.get('/api/frontier-airports', (req, res) => {
+    try {
+        const model = frontierRoutesModel();
+        res.json({
+            airports: model.listAirports(),
+            stats: model.airportStats(),
+        });
+    } catch (e) {
+        console.error(e);
+        res.status(500).json({ error: 'Failed to load Frontier airport list' });
+    }
+});
+
+function parseNumberQuery(value) {
+    if (value == null || value === '') return null;
+    const n = Number(value);
+    return Number.isFinite(n) ? n : null;
+}
+
+function parseBoolQuery(value, fallback = false) {
+    if (value == null) return fallback;
+    if (typeof value === 'boolean') return value;
+    return /^(1|true|yes|on)$/i.test(String(value));
+}
+
+app.get('/api/gowild', (req, res) => {
+    try {
+        const filters = {
+            origin: req.query.origin ? String(req.query.origin).toUpperCase() : undefined,
+            destination: req.query.destination ? String(req.query.destination).toUpperCase() : undefined,
+            minDate: req.query.minDate ? normalizeIsoDate(req.query.minDate) : undefined,
+            maxDate: req.query.maxDate ? normalizeIsoDate(req.query.maxDate) : undefined,
+            maxPrice: parseNumberQuery(req.query.maxPrice),
+            minPrice: parseNumberQuery(req.query.minPrice),
+            nonstopOnly: parseBoolQuery(req.query.nonstopOnly, false),
+            gowildOnly: parseBoolQuery(req.query.gowildOnly, true),
+            sort: req.query.sort,
+            limit: parseNumberQuery(req.query.limit),
+            offset: parseNumberQuery(req.query.offset),
+        };
+
+        const flights = store.searchFlights(filters);
+        res.json({
+            flights,
+            stats: store.getStats(),
+            filters,
+            mode: gowildCrawlerEnabled ? 'on-demand + background crawler' : 'on-demand',
+            cache: { ttlMs: cache.ttlMs, emptyTtlMs: cache.emptyTtlMs },
+            crawler: gowildCrawlerEnabled ? crawler.getStatus() : { enabled: false },
+        });
+    } catch (err) {
+        console.error('gowild query failed:', err);
+        res.status(500).json({ error: err.message || 'gowild query failed' });
+    }
+});
+
+app.get('/api/gowild/status', (req, res) => {
+    res.json({
+        mode: gowildCrawlerEnabled ? 'on-demand + background crawler' : 'on-demand',
+        cache: {
+            ttlMs: cache.ttlMs,
+            emptyTtlMs: cache.emptyTtlMs,
+        },
+        stats: store.getStats(),
+        crawler: gowildCrawlerEnabled ? crawler.getStatus() : { enabled: false },
+    });
+});
+
+app.post('/api/gowild/sweep', async (req, res) => {
+    if (!gowildCrawlerEnabled) {
+        return res.status(409).json({
+            error: 'Background crawler is disabled. Start the server with GOWILD_CRAWLER=on or run `npm run crawl:once` to bulk-warm the cache.',
+        });
+    }
+    try {
+        const processed = await crawler.drainOnce();
+        res.json({ ok: true, processed, stats: store.getStats(), crawler: crawler.getStatus() });
+    } catch (err) {
+        res.status(500).json({ error: err.message || 'sweep failed' });
+    }
+});
+
+app.get('/api/routes', (req, res) => {
+    const raw = req.query.origin || 'DEN';
+    const origin = String(raw).trim().toUpperCase();
+
+    try {
+        const payload = frontierRoutesModel().getRoutesPayload(origin);
+        if (!payload) {
+            return res.status(404).json({
+                error: `Frontier city-pair list does not include ${origin}. Pick another hub.`,
+                code: origin,
+            });
+        }
+        res.json(payload);
+    } catch (e) {
+        console.error(e);
+        res.status(500).json({ error: 'Failed to build route map payload' });
+    }
+});
+
+module.exports = app;
+
+function startLocalServer() {
+    const server = app.listen(PORT, () => {
+        console.log(`Server running on http://localhost:${PORT}`);
+        console.log(`GoWild SQLite store: ${store.dbPath}`);
+        console.log(
+            `GoWild cache mode: on-demand (TTL=${Math.round(cache.ttlMs / 60000)}min, empty-TTL=${Math.round(
+                cache.emptyTtlMs / 60000
+            )}min). Searches fill the library automatically.`
+        );
+        if (process.env.LETSFG_DISABLED === '1') {
+            console.log('LetsFG multi-airline: disabled (LETSFG_DISABLED=1)');
+        }
+        if (gowildCrawlerEnabled) {
+            const cfg = crawler.getStatus().config;
+            console.log(
+                `GoWild background crawler ENABLED (origins=${cfg.origins.join(',')}, window=${cfg.dateWindowDays}d, delay=${cfg.requestDelayMs}ms, refresh=${Math.round(
+                    cfg.refreshIntervalMs / 60000
+                )}min)`
+            );
+            crawler.start();
+        }
+    });
+
+    async function shutdown() {
+        try { await crawler.stop(); } catch { /* ignore */ }
+        try { store.close(); } catch { /* ignore */ }
+        server.close(() => process.exit(0));
+        setTimeout(() => process.exit(0), 4000).unref();
+    }
+
+    process.on('SIGINT', shutdown);
+    process.on('SIGTERM', shutdown);
+}
+
+/* Vercel loads server.js as a serverless handler; locally we bind a port. */
+if (!process.env.VERCEL) {
+    startLocalServer();
+}

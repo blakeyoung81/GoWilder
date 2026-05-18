@@ -1,0 +1,13 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "server.js", "use": "@vercel/node" }
+  ],
+  "routes": [
+    { "src": "/(.*)", "dest": "server.js" }
+  ],
+  "env": {
+    "GOWILD_DB_PATH": "/tmp/gowild.sqlite",
+    "LETSFG_DISABLED": "1"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "name": "flights",
+  "version": "1.0.0",
+  "main": "script.js",
+  "scripts": {
+    "start": "node server.js",
+    "crawl:once": "GOWILD_ONE_SHOT=1 node scripts/runCrawler.js",
+    "dump:flight-data": "node scripts/dumpFlightData.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "description": "Direct-HTTP Frontier GoWild! fare client + SQLite-backed crawler (no browser automation, no login).",
+  "dependencies": {
+    "airports-json": "^1.0.0",
+    "better-sqlite3": "^12.10.0",
+    "cors": "^2.8.6",
+    "express": "^5.2.1",
+    "playwright": "^1.60.0"
+  }
+}

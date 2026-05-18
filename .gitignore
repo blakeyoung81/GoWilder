@@ -1,0 +1,13 @@
+node_modules/
+.venv-letsfg/
+.edreams_chrome_data/
+.tmp/
+tmp/
+data/*.sqlite
+data/*.sqlite-*
+.DS_Store
+.env
+.env.*
+!.env.example
+*.log
+.cursor/

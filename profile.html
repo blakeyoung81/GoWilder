@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="GoWilder profile and notifications.">
+    <meta name="theme-color" content="#FAF9F5">
+    <title>Profile — GoWilder</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        #notifications { scroll-margin-top: 96px; }
+    </style>
+</head>
+<body>
+    <nav class="navbar glass-nav">
+        <div class="nav-container">
+            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
+                <i class="ph-fill ph-airplane-tilt brand-icon" aria-hidden="true"></i>
+                <h1>GoWilder</h1>
+            </a>
+
+            <div class="nav-links desktop-only">
+                <a href="index.html" class="nav-item">Home</a>
+                <a href="cheapest.html" class="nav-item"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Cheapest Month</a>
+                <a href="routes.html" class="nav-item"><i class="ph ph-map-trifold" aria-hidden="true"></i> Routes</a>
+                <a href="day-trips.html" class="nav-item"><i class="ph ph-sun" aria-hidden="true"></i> Day Trips</a>
+                <a href="gowild.html" class="nav-item"><i class="ph-fill ph-lightning" aria-hidden="true"></i> GoWild Library</a>
+                <a href="index.html?view=planner" class="nav-item ai-feature"><i class="ph ph-sparkle" aria-hidden="true"></i> Trip Planner <span class="badge">AI</span></a>
+            </div>
+
+            <div class="nav-user desktop-only">
+                <a href="profile.html" class="user-profile-btn">
+                    <div class="avatar">B</div>
+                    <span>Blake Young</span>
+                    <i class="ph ph-caret-down" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <button type="button" class="mobile-menu-btn mobile-only" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-drawer">
+                <i class="ph ph-list" aria-hidden="true"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="mobile-drawer-overlay" id="mobile-drawer-overlay" aria-hidden="true"></div>
+    <aside class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+        <div class="mobile-drawer__header">
+            <span class="mobile-drawer__title">Menu</span>
+            <button type="button" class="mobile-drawer__close" id="mobile-drawer-close" aria-label="Close menu">
+                <i class="ph ph-x" aria-hidden="true"></i>
+            </button>
+        </div>
+        <nav class="mobile-drawer__nav" aria-label="Primary">
+            <a href="index.html" class="mobile-drawer__link">Home</a>
+            <a href="cheapest.html" class="mobile-drawer__link"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Cheapest Month</a>
+            <a href="routes.html" class="mobile-drawer__link"><i class="ph ph-map-trifold" aria-hidden="true"></i> Routes</a>
+            <a href="day-trips.html" class="mobile-drawer__link"><i class="ph ph-sun" aria-hidden="true"></i> Day Trips</a>
+            <a href="gowild.html" class="mobile-drawer__link"><i class="ph-fill ph-lightning" aria-hidden="true"></i> GoWild Library</a>
+            <a href="index.html?view=planner" class="mobile-drawer__link"><i class="ph ph-sparkle" aria-hidden="true"></i> Trip Planner <span class="badge-inline">AI</span></a>
+            <a href="profile.html" class="mobile-drawer__link mobile-drawer__link--active">Profile</a>
+            <a href="profile.html#notifications" class="mobile-drawer__link">Notifications</a>
+        </nav>
+        <button type="button" class="mobile-drawer__signout" onclick="window.location.href='index.html'">Sign out</button>
+    </aside>
+
+    <main class="static-main">
+        <div class="static-card">
+            <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
+                <div class="avatar" style="width:52px;height:52px;font-size:22px;">B</div>
+                <div>
+                    <h2 style="margin-bottom:4px;">Blake Young</h2>
+                    <p class="static-muted-note" style="margin:0;">Demo profile · fares clear when you refresh; Trip Planner threads live in <strong>localStorage</strong> on this device.</p>
+                </div>
+            </div>
+            <div class="static-actions">
+                <a class="btn-primary" href="index.html">Back to Home</a>
+                <a class="btn-secondary-outline" href="routes.html">Browse routes</a>
+            </div>
+        </div>
+
+        <h3 class="profile-section-title" id="notifications">Notifications</h3>
+        <div class="static-card">
+            <p class="static-muted-note" style="margin-top:0;">Price watches and push alerts are not wired up yet.</p>
+            <div class="notifications-empty" role="status">
+                <i class="ph ph-bell-slash" style="font-size:28px;display:block;margin-bottom:8px;opacity:0.5;" aria-hidden="true"></i>
+                No notifications — price watches are not enabled yet.
+            </div>
+        </div>
+
+        <h3 class="profile-section-title">Trip Planner data</h3>
+        <div class="static-card">
+            <p>To clear saved chats on this browser, open Trip Planner and start fresh from the sidebar, or remove the site’s stored data in your browser settings.</p>
+            <div class="static-actions">
+                <a class="btn-secondary-outline" href="index.html?view=planner">Open Trip Planner</a>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            function openDrawer() {
+                var d = document.getElementById('mobile-drawer');
+                var o = document.getElementById('mobile-drawer-overlay');
+                var b = document.querySelector('.mobile-menu-btn');
+                if (!d || !o) return;
+                d.classList.add('is-open');
+                o.classList.add('is-visible');
+                d.setAttribute('aria-hidden', 'false');
+                o.setAttribute('aria-hidden', 'false');
+                document.body.classList.add('menu-open');
+                if (b) b.setAttribute('aria-expanded', 'true');
+            }
+            function closeDrawer() {
+                var d = document.getElementById('mobile-drawer');
+                var o = document.getElementById('mobile-drawer-overlay');
+                var b = document.querySelector('.mobile-menu-btn');
+                if (!d || !o) return;
+                d.classList.remove('is-open');
+                o.classList.remove('is-visible');
+                d.setAttribute('aria-hidden', 'true');
+                o.setAttribute('aria-hidden', 'true');
+                document.body.classList.remove('menu-open');
+                if (b) b.setAttribute('aria-expanded', 'false');
+            }
+            document.addEventListener('DOMContentLoaded', function () {
+                var menuBtn = document.querySelector('.mobile-menu-btn');
+                var closeBtn = document.getElementById('mobile-drawer-close');
+                var overlay = document.getElementById('mobile-drawer-overlay');
+                menuBtn && menuBtn.addEventListener('click', function () {
+                    var open = menuBtn.getAttribute('aria-expanded') === 'true';
+                    open ? closeDrawer() : openDrawer();
+                });
+                closeBtn && closeBtn.addEventListener('click', closeDrawer);
+                overlay && overlay.addEventListener('click', closeDrawer);
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') closeDrawer();
+                });
+            });
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Search Frontier Airlines GoWild! fares — fast, calm, and readable.">
+    <meta name="theme-color" content="#FAF9F5">
+    <title>GoWilder — Frontier GoWild! search &amp; trip planner</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Icons (Phosphor Icons) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar glass-nav">
+        <div class="nav-container">
+            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
+                <i class="ph-fill ph-airplane-tilt brand-icon"></i>
+                <h1>GoWilder</h1>
+            </a>
+            
+            <div class="nav-links desktop-only">
+                <a href="index.html" class="nav-item active" data-nav="home">Home</a>
+                <a href="cheapest.html" class="nav-item"><i class="ph ph-calendar-heart"></i> Cheapest Month</a>
+                <a href="routes.html" class="nav-item"><i class="ph ph-map-trifold"></i> Routes</a>
+                <a href="day-trips.html" class="nav-item"><i class="ph ph-sun"></i> Day Trips</a>
+                <a href="gowild.html" class="nav-item"><i class="ph-fill ph-lightning"></i> GoWild Library</a>
+                <a href="index.html?view=planner" class="nav-item ai-feature" data-nav="planner"><i class="ph ph-sparkle"></i> Trip Planner <span class="badge">AI</span></a>
+            </div>
+
+            <div class="nav-user desktop-only">
+                <a href="profile.html" class="user-profile-btn">
+                    <div class="avatar">B</div>
+                    <span>Blake Young</span>
+                    <i class="ph ph-caret-down"></i>
+                </a>
+            </div>
+
+            <button type="button" class="mobile-menu-btn mobile-only" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-drawer">
+                <i class="ph ph-list" aria-hidden="true"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="mobile-drawer-overlay" id="mobile-drawer-overlay" aria-hidden="true"></div>
+    <aside class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+        <div class="mobile-drawer__header">
+            <span class="mobile-drawer__title">Menu</span>
+            <button type="button" class="mobile-drawer__close" id="mobile-drawer-close" aria-label="Close menu">
+                <i class="ph ph-x" aria-hidden="true"></i>
+            </button>
+        </div>
+        <nav class="mobile-drawer__nav" aria-label="Primary">
+            <a href="index.html" class="mobile-drawer__link mobile-drawer__link--active" data-nav="home">Home</a>
+            <a href="cheapest.html" class="mobile-drawer__link"><i class="ph ph-calendar-heart"></i> Cheapest Month</a>
+            <a href="routes.html" class="mobile-drawer__link"><i class="ph ph-map-trifold"></i> Routes</a>
+            <a href="day-trips.html" class="mobile-drawer__link"><i class="ph ph-sun"></i> Day Trips</a>
+            <a href="gowild.html" class="mobile-drawer__link"><i class="ph-fill ph-lightning"></i> GoWild Library</a>
+            <a href="index.html?view=planner" class="mobile-drawer__link" data-nav="planner"><i class="ph ph-sparkle"></i> Trip Planner <span class="badge-inline">AI</span></a>
+            <a href="profile.html" class="mobile-drawer__link">Profile</a>
+            <a href="profile.html#notifications" class="mobile-drawer__link">Notifications</a>
+        </nav>
+        <button type="button" class="mobile-drawer__signout" onclick="window.location.href='index.html'">Sign out</button>
+    </aside>
+
+    <!-- Trip Planner (full app view) -->
+    <div id="view-planner" class="view-panel view-panel--planner is-hidden" aria-hidden="true">
+        <div class="planner-shell">
+            <div class="planner-sidebar-overlay" id="planner-sidebar-overlay" aria-hidden="true"></div>
+            <aside class="planner-sidebar" id="planner-sidebar-panel">
+                <div class="planner-sidebar__head">
+                    <div class="planner-sidebar__head-row">
+                        <div class="planner-sidebar__head-text">
+                            <h1 class="planner-sidebar__brand">AI Planner</h1>
+                            <p class="planner-muted">Recent threads and saved requests — local to this browser.</p>
+                        </div>
+                        <button type="button" class="planner-accent-btn planner-new-chat" id="planner-new-chat">
+                            <span class="planner-plus" aria-hidden="true">+</span>
+                            <span>New chat</span>
+                        </button>
+                    </div>
+                </div>
+                <div class="planner-convos" id="planner-convos" role="list"></div>
+                <div class="planner-saved-hint">
+                    <p><strong>Tip:</strong> Use <em>Trip settings</em> below the composer to set hub, Florida airports, and dates before you send.</p>
+                </div>
+            </aside>
+            <section class="planner-main planner-main--chat">
+                <header class="planner-chat-toolbar">
+                    <div class="planner-chat-toolbar__left">
+                        <button type="button" class="planner-icon-btn mobile-only" id="planner-open-sidebar" title="Open conversations" aria-label="Open conversations">
+                            <i class="ph ph-list" aria-hidden="true"></i>
+                        </button>
+                        <div class="planner-toolbar-titles">
+                            <h2 class="planner-chat-title" id="planner-chat-title">Trip Planner</h2>
+                            <p class="planner-toolbar-sub" id="planner-chat-subtitle">Describe your trip — we rank days using live GoWild-style fares.</p>
+                        </div>
+                    </div>
+                    <button type="button" class="planner-accent-btn planner-toolbar-new desktop-only-inline" id="planner-reset">
+                        New chat
+                    </button>
+                </header>
+
+                <div class="planner-chat-scroll" id="planner-chat-scroll">
+                    <div class="planner-chat-feed" id="planner-chat-feed" aria-live="polite"></div>
+                </div>
+
+                <div class="planner-followups" id="planner-followups" role="group" aria-label="Suggested replies"></div>
+
+                <details class="planner-advanced" id="planner-advanced">
+                    <summary>Trip settings &amp; date window</summary>
+                    <div class="planner-advanced-body">
+                        <div class="planner-form-row">
+                            <div class="planner-field">
+                                <label for="planner-origin">Origin</label>
+                                <input id="planner-origin" type="text" maxlength="4" value="XNA" placeholder="XNA">
+                            </div>
+                            <div class="planner-field">
+                                <label for="planner-hub">Via hub</label>
+                                <input id="planner-hub" type="text" maxlength="4" value="DEN" placeholder="DEN">
+                            </div>
+                            <div class="planner-field planner-field--grow">
+                                <span class="planner-field-label">Florida targets</span>
+                                <div class="planner-checks">
+                                    <label><input type="checkbox" name="fl" value="MCO" checked> MCO</label>
+                                    <label><input type="checkbox" name="fl" value="TPA" checked> TPA</label>
+                                    <label><input type="checkbox" name="fl" value="FLL" checked> FLL</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="planner-form-row">
+                            <div class="planner-field">
+                                <label for="planner-start">Window start</label>
+                                <input id="planner-start" type="date">
+                            </div>
+                            <div class="planner-field">
+                                <label for="planner-end">Window end</label>
+                                <input id="planner-end" type="date">
+                            </div>
+                        </div>
+                        <div class="planner-actions">
+                            <button type="button" class="btn-secondary" id="planner-parse">Fill settings from last message</button>
+                            <button type="button" class="btn-primary" id="planner-run">
+                                <span>Scan dates (no chat)</span>
+                                <i class="ph-bold ph-calendar-check" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <p class="planner-disclaimer planner-disclaimer--compact">Summed cheapest same-day fares per leg. Connections are not validated against Frontier’s schedule — confirm times before booking.</p>
+                    </div>
+                </details>
+
+                <div class="planner-composer-wrap">
+                    <div class="planner-composer-outer">
+                        <div class="planner-composer">
+                            <textarea id="planner-composer-input" class="planner-composer-input" rows="1" placeholder="Search for flights, compare airports, or ask for trip ideas…"></textarea>
+                            <button type="button" class="planner-send-btn" id="planner-send" disabled>
+                                <span>Send</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="planner-results" class="planner-results planner-results--legacy" aria-live="polite"></div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main id="view-home" class="main-layout">
+        
+        <!-- Soft backdrop (routes map lives on routes.html) -->
+        <div class="map-background" aria-hidden="true">
+            <div class="map-overlay"></div>
+        </div>
+
+        <!-- Sidebar / Filter Panel -->
+        <aside class="sidebar">
+            
+            <!-- Cheapest Month Banner -->
+            <div class="premium-banner banner-ai">
+                <div class="banner-content">
+                    <div class="icon-wrap">
+                        <i class="ph-fill ph-calendar-heart"></i>
+                    </div>
+                    <div class="banner-text">
+                        <h4>Cheapest flights for the upcoming month</h4>
+                        <p>Sweep every day to one destination, ranked by price with a calendar heatmap.</p>
+                    </div>
+                </div>
+                <a class="btn-upgrade-small" href="cheapest.html" style="text-decoration:none;">Open →</a>
+            </div>
+
+            <!-- AI Banner -->
+            <div class="premium-banner banner-ai" style="margin-top:10px;">
+                <div class="banner-content">
+                    <div class="icon-wrap">
+                        <i class="ph-fill ph-sparkle"></i>
+                    </div>
+                    <div class="banner-text">
+                        <h4>✨ Smart dates — free</h4>
+                        <p>Open Trip Planner to rank the best days for your destination &amp; route</p>
+                    </div>
+                </div>
+                <button type="button" class="btn-upgrade-small" data-open-planner>Open planner →</button>
+            </div>
+
+            <!-- Search Configuration -->
+            <div class="search-config">
+                
+                <!-- Flight Type Toggle -->
+                <div class="toggle-group" id="flight-direction-toggle">
+                    <button type="button" class="toggle-btn active" data-dir="outbound">Outbound</button>
+                    <button type="button" class="toggle-btn" data-dir="inbound">Inbound</button>
+                </div>
+                <p class="toggle-help" id="toggle-help">Searching flights departing from your origin.</p>
+
+                <!-- Location Inputs -->
+                <div class="input-group">
+                    <label>Departure</label>
+                    <div class="search-input-wrapper">
+                        <i class="ph ph-magnifying-glass search-icon"></i>
+                        <input type="text" class="search-input" value="XNA" placeholder="Search cities or airports...">
+                    </div>
+                    
+                    <!-- Selected Airport Chip -->
+                    <div class="airport-chip selected">
+                        <div class="chip-info">
+                            <span class="code">XNA</span>
+                            <span class="city">Bentonville/Fayetteville</span>
+                        </div>
+                        <button class="pin-btn active"><i class="ph-fill ph-push-pin"></i></button>
+                    </div>
+                </div>
+
+                <!-- Date Selection -->
+                <div class="date-selection">
+                    <div class="date-header">
+                        <div>
+                            <h3>Travel date</h3>
+                            <p class="date-sub">Scroll sideways on mobile · one search loads every destination below</p>
+                        </div>
+                        <div class="date-actions">
+                            <button type="button" class="text-btn"><i class="ph ph-calendar-blank"></i> Calendar</button>
+                        </div>
+                    </div>
+
+                    <div class="date-list-wrap">
+                        <div class="date-list" id="date-list" role="listbox" aria-label="Travel dates"></div>
+                    </div>
+                </div>
+
+                <!-- Search Action -->
+                <div class="action-footer">
+                    <button class="btn-primary search-btn">
+                        <span>Search from XNA</span>
+                        <i class="ph-bold ph-arrow-right"></i>
+                    </button>
+                </div>
+
+            </div>
+        </aside>
+
+        <!-- Flight Results Area -->
+        <section class="results-area">
+            
+            <div class="results-header glass-panel">
+                <div class="header-main">
+                    <p class="results-eyebrow">Frontier · GoWild-aware snapshot</p>
+                    <h2>Available flights</h2>
+                    <p id="results-context">Showing destinations from XNA • select a date to search</p>
+                </div>
+                
+                <div class="filters-scroll">
+                    <button class="filter-chip"><span class="label">Stops</span> <span class="value">Any</span> <i class="ph-bold ph-caret-down"></i></button>
+                    <button class="filter-chip"><span class="label">Price</span> <span class="value">Any</span> <i class="ph-bold ph-caret-down"></i></button>
+                    <button class="filter-chip"><span class="label">Points</span> <span class="value">Any</span> <i class="ph-bold ph-caret-down"></i></button>
+                    <button class="filter-chip"><span class="label">Sort</span> <span class="value">Price</span> <i class="ph-bold ph-caret-down"></i></button>
+                </div>
+            </div>
+
+            <div class="flights-grid" id="flights-container" aria-live="polite"></div>
+            
+        </section>
+
+    </main>
+
+    <script src="script.js"></script>
+</body>
+</html>

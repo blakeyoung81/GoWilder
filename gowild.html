@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Browse cached Frontier GoWild! seats across every scraped route and date.">
+    <meta name="theme-color" content="#FAF9F5">
+    <title>GoWild! library — GoWilder</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <link rel="stylesheet" href="styles.css">
+
+    <style>
+        .gowild-shell {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 24px 20px 56px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .gowild-header h1 {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 2rem;
+            margin: 6px 0 6px;
+        }
+        .gowild-header .results-eyebrow { margin: 0; }
+        .gowild-header p { margin: 0; opacity: 0.78; }
+
+        .gowild-stats {
+            display: flex;
+            gap: 18px;
+            flex-wrap: wrap;
+            margin-top: 14px;
+        }
+        .gowild-stat {
+            background: rgba(255,255,255,0.55);
+            border: 1px solid rgba(0,0,0,0.06);
+            padding: 12px 16px;
+            border-radius: 12px;
+            min-width: 130px;
+        }
+        .gowild-stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.65; }
+        .gowild-stat .value { font-family: 'Outfit', system-ui, sans-serif; font-weight: 600; font-size: 1.4rem; margin-top: 2px; }
+
+        .gowild-filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            padding: 16px;
+            border-radius: 16px;
+        }
+        .gowild-filter label {
+            display: block;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            opacity: 0.7;
+            margin-bottom: 4px;
+        }
+        .gowild-filter input,
+        .gowild-filter select {
+            width: 100%;
+            padding: 8px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(0,0,0,0.12);
+            background: rgba(255,255,255,0.9);
+            font: inherit;
+            color: inherit;
+        }
+        .gowild-filter--checkbox {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            padding-top: 18px;
+        }
+        .gowild-actions {
+            grid-column: 1 / -1;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            flex-wrap: wrap;
+        }
+
+        .gowild-table-wrap {
+            background: rgba(255,255,255,0.55);
+            border-radius: 16px;
+            overflow: hidden;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+        .gowild-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        .gowild-table th, .gowild-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid rgba(0,0,0,0.05);
+            white-space: nowrap;
+        }
+        .gowild-table th {
+            background: rgba(0,0,0,0.03);
+            font-weight: 600;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            opacity: 0.75;
+        }
+        .gowild-table tr:hover td { background: rgba(0,0,0,0.02); }
+        .gowild-price { font-family: 'Outfit', system-ui, sans-serif; font-weight: 600; }
+        .gowild-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            font-size: 11px;
+            border-radius: 6px;
+            background: rgba(123, 90, 255, 0.15);
+            color: #5340c5;
+            font-weight: 600;
+        }
+        .gowild-tag--std { background: rgba(0,0,0,0.07); color: #444; }
+        .gowild-tag--strike { text-decoration: line-through; opacity: 0.55; font-weight: 400; margin-left: 6px; }
+
+        .gowild-empty, .gowild-loading {
+            padding: 40px 20px;
+            text-align: center;
+            opacity: 0.7;
+        }
+
+        .gowild-book {
+            color: #5340c5;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .gowild-book:hover { text-decoration: underline; }
+
+        .gowild-status-line {
+            font-size: 12px;
+            opacity: 0.7;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .gowild-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(0,0,0,0.04);
+            font-weight: 500;
+        }
+        .gowild-pill--ok { background: rgba(46, 160, 67, 0.15); color: #1f7a32; }
+        .gowild-pill--idle { background: rgba(231, 156, 11, 0.18); color: #8a5a00; }
+    </style>
+</head>
+<body>
+    <nav class="navbar glass-nav">
+        <div class="nav-container">
+            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
+                <i class="ph-fill ph-airplane-tilt brand-icon" aria-hidden="true"></i>
+                <h1>GoWilder</h1>
+            </a>
+
+            <div class="nav-links desktop-only">
+                <a href="index.html" class="nav-item">Home</a>
+                <a href="cheapest.html" class="nav-item"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Cheapest Month</a>
+                <a href="routes.html" class="nav-item"><i class="ph ph-map-trifold" aria-hidden="true"></i> Routes</a>
+                <a href="day-trips.html" class="nav-item"><i class="ph ph-sun" aria-hidden="true"></i> Day Trips</a>
+                <a href="gowild.html" class="nav-item active"><i class="ph-fill ph-lightning" aria-hidden="true"></i> GoWild Library</a>
+                <a href="index.html?view=planner" class="nav-item ai-feature"><i class="ph ph-sparkle" aria-hidden="true"></i> Trip Planner <span class="badge">AI</span></a>
+            </div>
+
+            <div class="nav-user desktop-only">
+                <a href="profile.html" class="user-profile-btn">
+                    <div class="avatar">B</div>
+                    <span>Blake Young</span>
+                    <i class="ph ph-caret-down" aria-hidden="true"></i>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="gowild-shell">
+        <header class="gowild-header glass-panel" style="padding:18px 22px;border-radius:16px;">
+            <p class="results-eyebrow">Cached scrapes · fills as users search routes</p>
+            <h1>GoWild! library</h1>
+            <p>Every route &amp; date searched anywhere in GoWilder is cached here. Filter by route, date window, or price to find live GoWild! seats already pulled from Frontier — no extra scraping required.</p>
+
+            <div class="gowild-stats" id="gw-stats">
+                <div class="gowild-stat"><div class="label">Routes searched</div><div class="value" id="stat-routes">—</div></div>
+                <div class="gowild-stat"><div class="label">Itineraries cached</div><div class="value" id="stat-flights">—</div></div>
+                <div class="gowild-stat"><div class="label">GoWild! bookable</div><div class="value" id="stat-gowild">—</div></div>
+                <div class="gowild-stat"><div class="label">Cache TTL</div><div class="value" id="stat-ttl">—</div></div>
+            </div>
+            <div class="gowild-status-line" id="gw-status-line" style="margin-top:12px;"></div>
+        </header>
+
+        <section class="gowild-filters glass-panel" aria-label="Filter cached GoWild flights">
+            <div class="gowild-filter">
+                <label for="f-origin">Origin (IATA)</label>
+                <input id="f-origin" type="text" maxlength="3" placeholder="any">
+            </div>
+            <div class="gowild-filter">
+                <label for="f-dest">Destination (IATA)</label>
+                <input id="f-dest" type="text" maxlength="3" placeholder="any">
+            </div>
+            <div class="gowild-filter">
+                <label for="f-min-date">Earliest depart</label>
+                <input id="f-min-date" type="date">
+            </div>
+            <div class="gowild-filter">
+                <label for="f-max-date">Latest depart</label>
+                <input id="f-max-date" type="date">
+            </div>
+            <div class="gowild-filter">
+                <label for="f-max-price">Max price ($)</label>
+                <input id="f-max-price" type="number" min="0" step="1" placeholder="any">
+            </div>
+            <div class="gowild-filter">
+                <label for="f-sort">Sort by</label>
+                <select id="f-sort">
+                    <option value="price">Lowest price</option>
+                    <option value="date">Earliest depart</option>
+                    <option value="recent">Most recently scraped</option>
+                </select>
+            </div>
+            <div class="gowild-filter gowild-filter--checkbox">
+                <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:normal;opacity:1;margin:0;font-size:13px;">
+                    <input id="f-nonstop" type="checkbox"> Nonstop only
+                </label>
+            </div>
+            <div class="gowild-filter gowild-filter--checkbox">
+                <label style="display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:normal;opacity:1;margin:0;font-size:13px;">
+                    <input id="f-gowild" type="checkbox" checked> GoWild! seats only
+                </label>
+            </div>
+            <div class="gowild-actions">
+                <button type="button" class="btn-secondary" id="btn-reset">Reset</button>
+                <button type="button" class="btn-primary" id="btn-search"><span>Search library</span></button>
+            </div>
+        </section>
+
+        <section class="gowild-table-wrap">
+            <div id="gw-list-state" class="gowild-loading">Loading cached GoWild seats…</div>
+            <table class="gowild-table" id="gw-table" style="display:none;">
+                <thead>
+                    <tr>
+                        <th>Route</th>
+                        <th>Date</th>
+                        <th>Depart → Arrive</th>
+                        <th>Duration</th>
+                        <th>Stops</th>
+                        <th>Flight #</th>
+                        <th>Tier</th>
+                        <th>Price</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="gw-tbody"></tbody>
+            </table>
+        </section>
+    </main>
+
+    <script>
+        (function () {
+            const API_BASE = (function () {
+                if (window.location.protocol === 'file:') {
+                    const port = window.__GOWILDER_SERVER_PORT__ || '3000';
+                    return `http://127.0.0.1:${port}`;
+                }
+                return '';
+            })();
+
+            const els = {
+                statRoutes: document.getElementById('stat-routes'),
+                statFlights: document.getElementById('stat-flights'),
+                statGowild: document.getElementById('stat-gowild'),
+                statTtl: document.getElementById('stat-ttl'),
+                statusLine: document.getElementById('gw-status-line'),
+                origin: document.getElementById('f-origin'),
+                dest: document.getElementById('f-dest'),
+                minDate: document.getElementById('f-min-date'),
+                maxDate: document.getElementById('f-max-date'),
+                maxPrice: document.getElementById('f-max-price'),
+                sort: document.getElementById('f-sort'),
+                nonstop: document.getElementById('f-nonstop'),
+                gowild: document.getElementById('f-gowild'),
+                btnSearch: document.getElementById('btn-search'),
+                btnReset: document.getElementById('btn-reset'),
+                listState: document.getElementById('gw-list-state'),
+                table: document.getElementById('gw-table'),
+                tbody: document.getElementById('gw-tbody'),
+            };
+
+            function escapeHtml(s) {
+                return String(s == null ? '' : s)
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            }
+
+            function formatMoney(n) {
+                if (n == null || !Number.isFinite(Number(n))) return '—';
+                return `$${Number(n).toFixed(2)}`;
+            }
+
+            function formatDate(iso) {
+                if (!iso) return '';
+                const [y, m, d] = iso.split('-').map(Number);
+                const dt = new Date(y, m - 1, d);
+                return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric', weekday: 'short' });
+            }
+
+            function bookingUrl(o, d, iso) {
+                const [y, mo, day] = iso.split('-').map(Number);
+                const dd = new Date(y, mo - 1, day).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+                const params = new URLSearchParams({ o1: o, d1: d, dd1: dd, ADT: '1', mon: 'true', promo: '', ftype: 'STD' });
+                return `https://booking.flyfrontier.com/Flight/InternalSelect?${params.toString()}`;
+            }
+
+            function formatDuration(ms) {
+                if (!Number.isFinite(ms) || ms <= 0) return '—';
+                const minutes = Math.round(ms / 60000);
+                if (minutes < 60) return `${minutes} min`;
+                const hours = Math.round((minutes / 60) * 10) / 10;
+                return hours >= 24 ? `${(hours / 24).toFixed(1)} day` : `${hours} hr`;
+            }
+
+            function renderStats(payload) {
+                const stats = payload?.stats;
+                const cache = payload?.cache;
+                const crawler = payload?.crawler;
+                const mode = payload?.mode || 'on-demand';
+
+                els.statRoutes.textContent = (stats?.routeTotal ?? 0).toLocaleString();
+                els.statFlights.textContent = (stats?.flightTotal ?? 0).toLocaleString();
+                els.statGowild.textContent = (stats?.goWildTotal ?? 0).toLocaleString();
+                els.statTtl.textContent = formatDuration(cache?.ttlMs);
+
+                const pieces = [];
+                pieces.push(`<span class="gowild-pill gowild-pill--ok"><i class="ph ph-circle-wavy-check"></i> Mode: ${escapeHtml(mode)}</span>`);
+                if (cache?.emptyTtlMs) {
+                    pieces.push(`<span>Empty-route retry: every ${formatDuration(cache.emptyTtlMs)}</span>`);
+                }
+                if (crawler && crawler.enabled !== false) {
+                    const runState = crawler.running ? 'running' : 'idle';
+                    pieces.push(`<span class="gowild-pill ${crawler.running ? 'gowild-pill--ok' : 'gowild-pill--idle'}">Crawler ${runState}</span>`);
+                    if (crawler.scrapedTotal != null) pieces.push(`<span>Pre-warm scrapes: ${crawler.scrapedTotal}</span>`);
+                    if (crawler.lastSweepAt) pieces.push(`<span>Last sweep: ${new Date(crawler.lastSweepAt).toLocaleString()}</span>`);
+                    if (crawler.lastError) pieces.push(`<span style="color:#c0392b;">Last error: ${escapeHtml(crawler.lastError)}</span>`);
+                } else {
+                    pieces.push(`<span>Library grows as people search routes on Home.</span>`);
+                }
+                els.statusLine.innerHTML = pieces.join(' ');
+            }
+
+            function renderRows(flights) {
+                if (!flights.length) {
+                    els.table.style.display = 'none';
+                    els.listState.style.display = 'block';
+                    els.listState.className = 'gowild-empty';
+                    els.listState.innerHTML = 'No itineraries match those filters. Run a search on the <a href="index.html">Home</a> page first — every search you make is cached here automatically.';
+                    return;
+                }
+                els.listState.style.display = 'none';
+                els.table.style.display = 'table';
+                els.tbody.innerHTML = flights.map(f => {
+                    const tier = f.goWildBookable
+                        ? `<span class="gowild-tag">GoWild!</span>`
+                        : `<span class="gowild-tag gowild-tag--std">Standard</span>`;
+                    const stdStrike = f.goWildBookable && f.standardFare && f.standardFare > f.price
+                        ? `<span class="gowild-tag--strike">${formatMoney(f.standardFare)}</span>`
+                        : '';
+                    const url = bookingUrl(f.origin, f.destination, f.departDate);
+                    return `
+<tr>
+  <td><strong>${escapeHtml(f.origin)} → ${escapeHtml(f.destination)}</strong></td>
+  <td>${escapeHtml(formatDate(f.departDate))}</td>
+  <td>${escapeHtml(f.departureTime || '')} → ${escapeHtml(f.arrivalTime || '')}${f.isNextDayArrival ? ' <small>(+1)</small>' : ''}</td>
+  <td>${escapeHtml(f.duration || '')}</td>
+  <td>${escapeHtml(f.stopsText || (f.stops === 0 ? 'Nonstop' : `${f.stops} stop(s)`))}</td>
+  <td>${escapeHtml((f.flightNumbers && f.flightNumbers.length ? f.flightNumbers.join(' / ') : f.flightNumber) || '')}</td>
+  <td>${tier}</td>
+  <td class="gowild-price">${formatMoney(f.price)} ${stdStrike}</td>
+  <td><a class="gowild-book" target="_blank" rel="noopener noreferrer" href="${url}">Book →</a></td>
+</tr>`;
+                }).join('');
+            }
+
+            function currentFilters() {
+                const f = {};
+                if (els.origin.value.trim()) f.origin = els.origin.value.trim().toUpperCase();
+                if (els.dest.value.trim()) f.destination = els.dest.value.trim().toUpperCase();
+                if (els.minDate.value) f.minDate = els.minDate.value;
+                if (els.maxDate.value) f.maxDate = els.maxDate.value;
+                if (els.maxPrice.value) f.maxPrice = els.maxPrice.value;
+                f.sort = els.sort.value;
+                if (els.nonstop.checked) f.nonstopOnly = '1';
+                f.gowildOnly = els.gowild.checked ? '1' : '0';
+                f.limit = '300';
+                return f;
+            }
+
+            async function refresh() {
+                els.table.style.display = 'none';
+                els.listState.style.display = 'block';
+                els.listState.className = 'gowild-loading';
+                els.listState.textContent = 'Searching cached library…';
+
+                const qs = new URLSearchParams(currentFilters()).toString();
+                try {
+                    const r = await fetch(`${API_BASE}/api/gowild?${qs}`);
+                    if (!r.ok) throw new Error(`Server ${r.status}`);
+                    const data = await r.json();
+                    renderStats(data);
+                    renderRows(data.flights || []);
+                } catch (err) {
+                    els.listState.className = 'gowild-empty';
+                    els.listState.innerHTML = `<strong>Could not load library.</strong><br>${escapeHtml(err.message || String(err))}<br><small>Start the server with <code>npm start</code> if it is not running.</small>`;
+                }
+            }
+
+            els.btnSearch.addEventListener('click', refresh);
+            els.btnReset.addEventListener('click', () => {
+                els.origin.value = '';
+                els.dest.value = '';
+                els.minDate.value = '';
+                els.maxDate.value = '';
+                els.maxPrice.value = '';
+                els.sort.value = 'price';
+                els.nonstop.checked = false;
+                els.gowild.checked = true;
+                refresh();
+            });
+            [els.origin, els.dest, els.maxPrice].forEach(input => {
+                input.addEventListener('keydown', e => { if (e.key === 'Enter') refresh(); });
+            });
+
+            refresh();
+            setInterval(refresh, 60_000);
+        })();
+    </script>
+</body>
+</html>
