@@ -36,7 +36,23 @@ const cheapestMonth = createCheapestMonthService(cache);
 const multiAirline = createMultiAirlineService(store);
 
 app.use(cors({ origin: true }));
-app.use(express.static(path.join(__dirname, '/')));
+
+const staticRoot = path.join(__dirname);
+app.use(express.static(staticRoot));
+
+/** Pretty URLs on Vercel and locally */
+app.get('/', (_req, res) => {
+    res.sendFile(path.join(staticRoot, 'index.html'));
+});
+app.get('/cheapest', (_req, res) => {
+    res.sendFile(path.join(staticRoot, 'cheapest.html'));
+});
+app.get('/gowild', (_req, res) => {
+    res.sendFile(path.join(staticRoot, 'gowild.html'));
+});
+app.get('/routes', (_req, res) => {
+    res.sendFile(path.join(staticRoot, 'routes.html'));
+});
 
 function normalizeIsoDate(raw) {
     const s = String(raw || '').trim();
