@@ -1,0 +1,1161 @@
+/* ----------------------------------------------------
+   GoWilder Premium Console Stylesheet
+   ---------------------------------------------------- */
+
+:root {
+  --bg-main: #070b13;
+  --panel-glass: rgba(16, 24, 48, 0.75);
+  --panel-glass-hover: rgba(24, 36, 68, 0.85);
+  --border-glass: rgba(255, 255, 255, 0.08);
+  --border-active: rgba(2, 245, 160, 0.4);
+  
+  --color-primary: #02f5a0;
+  --color-secondary: #06b6d4;
+  --color-accent: #8b5cf6;
+  --color-text-main: #f8fafc;
+  --color-text-muted: #94a3b8;
+  --color-error: #ef4444;
+  --color-warning: #f59e0b;
+  --color-success: #10b981;
+  
+  --font-header: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'Inter', system-ui, sans-serif;
+  
+  --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Core Reset */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--color-text-main);
+  font-family: var(--font-body);
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+  padding-bottom: 5rem;
+  line-height: 1.5;
+}
+
+/* Decorative Dynamic Glow Elements */
+.bg-glow {
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: -1;
+  filter: blur(140px);
+  opacity: 0.15;
+}
+
+.bg-glow-1 {
+  background: radial-gradient(circle, var(--color-primary) 0%, transparent 70%);
+  top: -10%;
+  left: -10%;
+}
+
+.bg-glow-2 {
+  background: radial-gradient(circle, var(--color-accent) 0%, transparent 70%);
+  bottom: 10%;
+  right: -10%;
+}
+
+/* Main Container Wrap */
+.wrap {
+  max-width: 900px;
+  margin: 3rem auto;
+  padding: 0 1.5rem;
+}
+
+/* Header Styling */
+.main-header {
+  text-align: center;
+  margin-bottom: 2.5rem;
+}
+
+.logo-area {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.logo-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: var(--color-primary);
+  filter: drop-shadow(0 0 8px rgba(2, 245, 160, 0.4));
+  transform: rotate(-10deg);
+}
+
+.main-header h1 {
+  font-family: var(--font-header);
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  background: linear-gradient(135deg, #ffffff 40%, var(--color-primary) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.tagline {
+  color: var(--color-text-muted);
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+/* Glassmorphic Hub */
+.console-box {
+  background: var(--panel-glass);
+  border: 1px solid var(--border-glass);
+  border-radius: 20px;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  padding: 1.75rem;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4), 
+              inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  margin-bottom: 2rem;
+}
+
+/* Tabs System */
+.search-tabs {
+  display: flex;
+  gap: 0.5rem;
+  background: rgba(0, 0, 0, 0.25);
+  padding: 0.35rem;
+  border-radius: 12px;
+  margin-bottom: 1.75rem;
+  border: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+.tab-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: none;
+  background: transparent;
+  color: var(--color-text-muted);
+  font-family: var(--font-header);
+  font-size: 0.9rem;
+  font-weight: 600;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  position: relative;
+}
+
+.tab-btn svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.tab-btn:hover {
+  color: var(--color-text-main);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.tab-btn.active {
+  color: var(--color-text-main);
+  background: var(--panel-glass-hover);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25),
+              inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+/* Tab Badges */
+.badge {
+  font-size: 0.65rem;
+  font-weight: 800;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  letter-spacing: 0.02em;
+  margin-left: 0.25rem;
+}
+
+.badge-hot {
+  background: linear-gradient(135deg, var(--color-error), #f97316);
+  color: #fff;
+}
+
+.badge-new {
+  background: linear-gradient(135deg, var(--color-accent), var(--color-secondary));
+  color: #fff;
+}
+
+/* Flight Inputs Form */
+.form-inputs {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.input-group {
+  flex: 2;
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.input-group:has(input[type="date"]) {
+  flex: 1.5;
+  min-width: 150px;
+}
+
+.input-group label {
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.input-group label svg {
+  width: 0.95rem;
+  height: 0.95rem;
+  color: var(--color-secondary);
+}
+
+.input-group input {
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--border-glass);
+  border-radius: 10px;
+  padding: 0.8rem 1rem;
+  color: var(--color-text-main);
+  font-family: var(--font-header);
+  font-size: 0.95rem;
+  font-weight: 600;
+  outline: none;
+  transition: var(--transition-smooth);
+  width: 100%;
+}
+
+.input-group input:focus {
+  border-color: var(--color-primary);
+  background: rgba(0, 0, 0, 0.45);
+  box-shadow: 0 0 10px rgba(2, 245, 160, 0.15);
+}
+
+/* Airport Swap Tool */
+.input-exchange {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--border-glass);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: var(--transition-smooth);
+  color: var(--color-text-muted);
+  margin-bottom: 0.1rem;
+}
+
+.input-exchange:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--color-primary);
+  border-color: var(--color-primary);
+  transform: rotate(180deg);
+}
+
+.input-exchange svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+/* Search Button */
+.button-group {
+  flex: 1.5;
+  min-width: 160px;
+}
+
+.btn-search {
+  width: 100%;
+}
+
+.btn-submit {
+  width: 100%;
+  background: linear-gradient(135deg, var(--color-primary) 0%, var(--color-secondary) 100%);
+  color: #04100c;
+  border: none;
+  border-radius: 10px;
+  padding: 0.85rem 1.5rem;
+  font-family: var(--font-header);
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  transition: var(--transition-smooth);
+  box-shadow: 0 4px 20px rgba(2, 245, 160, 0.2);
+}
+
+.btn-submit svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  stroke-width: 2.5;
+}
+
+.btn-submit:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 25px rgba(2, 245, 160, 0.35);
+  filter: brightness(1.05);
+}
+
+.btn-submit:active {
+  transform: translateY(0);
+}
+
+/* Advanced Panels */
+.advanced-panel {
+  margin-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  padding-top: 1.25rem;
+  animation: slideDown 0.3s ease-out;
+}
+
+.advanced-panel h3 {
+  font-family: var(--font-header);
+  font-size: 1rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.panel-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--color-primary);
+}
+
+.panel-desc {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  margin-bottom: 1rem;
+}
+
+/* Checkbox Cards Grid */
+.checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+
+.checkbox-card {
+  display: block;
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-card input {
+  position: absolute;
+  opacity: 0;
+  cursor: pointer;
+  height: 0;
+  width: 0;
+}
+
+.checkbox-label {
+  display: block;
+  background: rgba(0, 0, 0, 0.2);
+  border: 1px solid var(--border-glass);
+  padding: 0.6rem 0.8rem;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--color-text-muted);
+  transition: var(--transition-smooth);
+}
+
+.checkbox-card:hover .checkbox-label {
+  border-color: rgba(255, 255, 255, 0.15);
+  color: var(--color-text-main);
+}
+
+.checkbox-card input:checked ~ .checkbox-label {
+  background: rgba(2, 245, 160, 0.08);
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  box-shadow: 0 0 10px rgba(2, 245, 160, 0.1);
+}
+
+/* Radio Pills Row */
+.stopover-duration-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  border-top: 1px dashed rgba(255, 255, 255, 0.05);
+  padding-top: 1rem;
+}
+
+.stopover-duration-row .label-heading {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.stopover-duration-row .label-heading svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.radio-pill {
+  cursor: pointer;
+  position: relative;
+}
+
+.radio-pill input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.radio-pill span {
+  display: inline-block;
+  padding: 0.4rem 0.85rem;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-glass);
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  transition: var(--transition-smooth);
+}
+
+.radio-pill:hover span {
+  border-color: rgba(255, 255, 255, 0.15);
+  color: var(--color-text-main);
+}
+
+.radio-pill input:checked ~ span {
+  background: var(--color-secondary);
+  border-color: var(--color-secondary);
+  color: #070b13;
+}
+
+/* Status Panel */
+.status-box {
+  background: var(--panel-glass);
+  border: 1px solid var(--border-glass);
+  border-radius: 12px;
+  padding: 1.5rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+  animation: fadeIn 0.3s ease-out;
+}
+
+.loader-spinner {
+  width: 2rem;
+  height: 2rem;
+  border: 3px solid rgba(2, 245, 160, 0.1);
+  border-top-color: var(--color-primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+#status-text {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--color-primary);
+  letter-spacing: 0.02em;
+}
+
+/* Alert Boxes */
+.alert-box {
+  display: flex;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+  line-height: 1.6;
+}
+
+.alert-box svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  flex-shrink: 0;
+}
+
+.alert-box h4 {
+  font-family: var(--font-header);
+  font-size: 0.95rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.alert-box p {
+  font-size: 0.85rem;
+}
+
+.info-alert {
+  background: rgba(6, 182, 212, 0.06);
+  border: 1px solid rgba(6, 182, 212, 0.2);
+  color: #cffafe;
+}
+.info-alert svg { color: var(--color-secondary); }
+
+.warning-alert {
+  background: rgba(245, 158, 11, 0.05);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  color: #fef3c7;
+}
+.warning-alert svg { color: var(--color-warning); }
+
+.error-alert {
+  background: rgba(239, 68, 68, 0.06);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  color: #fee2e2;
+}
+.error-alert svg { color: var(--color-error); }
+
+/* Results Header */
+.results-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding-bottom: 0.75rem;
+}
+
+.results-header h2 {
+  font-family: var(--font-header);
+  font-size: 1.25rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.results-header h2 svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: var(--color-primary);
+}
+
+.results-count {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.stopover-section-title {
+  font-family: var(--font-header);
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin: 1.75rem 0 0.75rem 0;
+  color: var(--color-text-main);
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.stopover-section-title svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: var(--color-secondary);
+}
+
+/* Flight Cards Grid */
+.results-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.flight-card {
+  background: var(--panel-glass);
+  border: 1px solid var(--border-glass);
+  border-radius: 14px;
+  overflow: hidden;
+  transition: var(--transition-smooth);
+}
+
+.flight-card:hover {
+  background: var(--panel-glass-hover);
+  border-color: rgba(255, 255, 255, 0.15);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+}
+
+/* Glow highlights for premium skiplag cards */
+.glowing-card {
+  border-color: rgba(2, 245, 160, 0.2);
+  box-shadow: 0 4px 15px rgba(2, 245, 160, 0.05);
+}
+.glowing-card:hover {
+  border-color: var(--border-active);
+  box-shadow: 0 8px 25px rgba(2, 245, 160, 0.15);
+}
+
+.card-summary {
+  display: flex;
+  align-items: center;
+  padding: 1.25rem 1.5rem;
+  cursor: pointer;
+  gap: 1.5rem;
+}
+
+.card-left {
+  flex: 3;
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.airline-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  background: rgba(255, 255, 255, 0.05);
+  padding: 0.3rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--color-text-main);
+  border: 1px solid rgba(255, 255, 255, 0.02);
+}
+
+.airline-badge svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--color-primary);
+}
+
+.skiplag-badge {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+}
+.skiplag-badge svg { color: var(--color-error); }
+
+.stopover-badge {
+  background: rgba(139, 92, 246, 0.08);
+  border-color: rgba(139, 92, 246, 0.2);
+  color: #c084fc;
+}
+.stopover-badge svg { color: var(--color-accent); }
+
+.stopover-custom-badge {
+  background: rgba(6, 182, 212, 0.08);
+  border-color: rgba(6, 182, 212, 0.2);
+  color: #22d3ee;
+}
+.stopover-custom-badge svg { color: var(--color-secondary); }
+
+.time-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.times {
+  font-family: var(--font-header);
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.route-airports {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.route-airports svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.highlight-airport {
+  color: var(--color-primary);
+  font-weight: 700;
+}
+
+.discard-leg {
+  text-decoration: line-through;
+  opacity: 0.4;
+  font-size: 0.75rem;
+}
+
+.card-mid {
+  flex: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+}
+
+.duration-text {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+.stops-badge {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 0.15rem 0.45rem;
+  border-radius: 4px;
+}
+
+.stops-badge.nonstop {
+  background: rgba(16, 185, 129, 0.08);
+  color: var(--color-success);
+}
+
+.stops-badge.stops {
+  background: rgba(245, 158, 11, 0.08);
+  color: var(--color-warning);
+}
+
+.savings-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: rgba(16, 185, 129, 0.12);
+  color: var(--color-success);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-top: 0.25rem;
+}
+
+.savings-tag svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.layover-highlight {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-accent);
+  background: rgba(139, 92, 246, 0.08);
+  padding: 0.2rem 0.5rem;
+  border-radius: 6px;
+  margin-top: 0.25rem;
+}
+
+.flight-pair-box {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  line-height: 1.4;
+}
+
+.card-right {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  justify-content: flex-end;
+}
+
+.price-box {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+}
+
+.price-val {
+  font-family: var(--font-header);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: var(--color-primary);
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.price-lbl {
+  font-size: 0.65rem;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-top: 0.15rem;
+}
+
+.expand-arrow {
+  width: 1.25rem;
+  height: 1.25rem;
+  color: var(--color-text-muted);
+  transition: transform 0.3s ease;
+}
+
+/* Expandable Drawer Details */
+.card-details-drawer {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  background: rgba(0, 0, 0, 0.2);
+  border-top: 0 solid rgba(255, 255, 255, 0.05);
+}
+
+.card-details-drawer.open {
+  max-height: 1000px;
+  border-top-width: 1px;
+}
+
+.details-inner {
+  padding: 1.5rem;
+}
+
+/* Skiplag Drawer explanation box */
+.skiplag-explanation {
+  background: rgba(239, 68, 68, 0.04);
+  border: 1px solid rgba(239, 68, 68, 0.15);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  font-size: 0.8rem;
+  color: #fca5a5;
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  margin-bottom: 1.25rem;
+}
+
+.skiplag-explanation svg {
+  width: 1rem;
+  height: 1rem;
+  flex-shrink: 0;
+  color: var(--color-error);
+  margin-top: 0.1rem;
+}
+
+/* Custom Stopover Timeline Graphical Path */
+.custom-timeline-visual {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  padding-left: 2rem;
+  margin-bottom: 1.5rem;
+  border-left: 2px dashed rgba(255, 255, 255, 0.08);
+  margin-left: 0.5rem;
+}
+
+.timeline-step {
+  position: relative;
+  margin-bottom: 1.25rem;
+}
+
+.timeline-step svg {
+  position: absolute;
+  left: -2.75rem;
+  top: 0.1rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  color: var(--color-primary);
+  background: var(--bg-main);
+  padding: 0.15rem;
+  border-radius: 50%;
+}
+
+.timeline-stay {
+  position: relative;
+  margin-bottom: 1.25rem;
+  background: rgba(139, 92, 246, 0.06);
+  border: 1px solid rgba(139, 92, 246, 0.15);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+}
+
+.timeline-stay svg {
+  position: absolute;
+  left: -2.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1.3rem;
+  height: 1.3rem;
+  color: var(--color-accent);
+  background: var(--bg-main);
+  padding: 0.15rem;
+  border-radius: 50%;
+}
+
+.step-details h5 {
+  font-family: var(--font-header);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+}
+
+.step-details p {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+.sub-drawer-title {
+  font-family: var(--font-header);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+  letter-spacing: 0.05em;
+  margin: 1.5rem 0 0.75rem 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+  padding-bottom: 0.4rem;
+}
+
+.margin-top-drawer {
+  margin-top: 1.25rem;
+}
+
+/* Graphical Timeline Leg breakdown */
+.legs-timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.leg-item {
+  display: flex;
+  gap: 1.25rem;
+  position: relative;
+}
+
+.leg-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.indicator-node {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--color-text-muted);
+  border: 2px solid var(--bg-main);
+  z-index: 2;
+  margin-top: 0.4rem;
+}
+
+.indicator-line {
+  width: 2px;
+  background: rgba(255, 255, 255, 0.08);
+  flex-grow: 1;
+}
+
+.leg-content {
+  flex-grow: 1;
+  padding-bottom: 1.5rem;
+}
+
+.leg-item:last-child .leg-content {
+  padding-bottom: 0.25rem;
+}
+
+.leg-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.leg-header h4 {
+  font-family: var(--font-header);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.inline-icon {
+  width: 0.85rem !important;
+  height: 0.85rem !important;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.flight-num {
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: rgba(255, 255, 255, 0.03);
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  color: var(--color-text-muted);
+  border: 1px solid rgba(255, 255, 255, 0.02);
+}
+
+.leg-times {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+  margin-bottom: 0.4rem;
+}
+
+.leg-times svg {
+  width: 0.8rem;
+  height: 0.8rem;
+  display: inline-block;
+  vertical-align: middle;
+  margin-right: 0.15rem;
+  color: var(--color-secondary);
+}
+
+.leg-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+}
+
+/* Connection indicator states */
+.leg-item.get-off-leg .indicator-node {
+  background: var(--color-primary);
+  box-shadow: 0 0 8px var(--color-primary);
+}
+.leg-item.get-off-leg .indicator-line {
+  background: dashed rgba(2, 245, 160, 0.3);
+}
+
+.leg-item.skipped-leg {
+  opacity: 0.45;
+}
+.leg-item.skipped-leg .indicator-node {
+  background: var(--color-error);
+}
+.leg-item.skipped-leg .indicator-line {
+  background: rgba(239, 68, 68, 0.15);
+}
+
+/* Callout labels inside legs */
+.get-off-callout {
+  font-weight: 700;
+  color: var(--color-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.get-off-callout svg { width: 0.8rem; height: 0.8rem; }
+
+.skipped-callout {
+  font-weight: 600;
+  color: var(--color-error);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.skipped-callout svg { width: 0.8rem; height: 0.8rem; }
+
+.no-legs {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+
+/* CSS Animations & Spinners */
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.hide {
+  display: none !important;
+}
+
+/* Responsive Grid Adaptations */
+@media (max-width: 768px) {
+  .wrap {
+    margin: 1.5rem auto;
+    padding: 0 1rem;
+  }
+  
+  .form-inputs {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+  }
+
+  .input-exchange {
+    align-self: center;
+    margin: -0.5rem 0;
+  }
+
+  .tab-btn span {
+    display: none;
+  }
+  .tab-btn svg {
+    width: 1.3rem;
+    height: 1.3rem;
+  }
+  .tab-btn .badge {
+    position: absolute;
+    top: -5px;
+    right: -2px;
+    margin: 0;
+  }
+
+  .card-summary {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 1rem;
+    padding: 1.25rem;
+  }
+
+  .card-left {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .card-mid {
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    padding-top: 0.75rem;
+    width: 100%;
+  }
+
+  .card-right {
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+    padding-top: 0.75rem;
+    justify-content: space-between;
+    width: 100%;
+  }
+
+  .price-box {
+    text-align: left;
+  }
+}

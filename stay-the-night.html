@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Turn boring layovers into adventures. Find flights with extended stopovers in cities you actually want to visit.">
+    <meta name="theme-color" content="#FAF9F5">
+    <title>Stay the Night — GoWilder</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <link rel="stylesheet" href="styles.css">
+
+    <style>
+        /* ───── Stay-the-Night Page Styles ───── */
+        .stn-shell {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 24px 20px 64px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Hero */
+        .stn-hero {
+            text-align: center;
+            padding: 40px 24px 32px;
+            border-radius: 20px;
+            background: var(--panel-glass);
+            border: 1px solid var(--border-glass);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            position: relative;
+            overflow: hidden;
+        }
+        .stn-hero::before {
+            content: '';
+            position: absolute;
+            top: -60%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 500px;
+            height: 500px;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.12) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .stn-hero .hero-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 56px;
+            height: 56px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(6, 182, 212, 0.1));
+            border: 1px solid rgba(139, 92, 246, 0.2);
+            margin-bottom: 16px;
+            font-size: 1.7rem;
+            color: var(--color-accent);
+        }
+        .stn-hero h1 {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            background: linear-gradient(135deg, #ffffff 30%, var(--color-accent) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+        .stn-hero .hero-sub {
+            color: var(--color-text-muted);
+            font-size: 0.95rem;
+            max-width: 560px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* Search Console */
+        .stn-console {
+            background: var(--panel-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4),
+                        inset 0 1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .stn-form-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .stn-input-group {
+            flex: 1;
+            min-width: 120px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .stn-input-group label {
+            color: var(--color-text-muted);
+            font-size: 0.78rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .stn-input-group label i {
+            font-size: 0.9rem;
+            color: var(--color-secondary);
+        }
+        .stn-input-group input {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-glass);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            color: var(--color-text-main);
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            outline: none;
+            transition: var(--transition-smooth);
+            width: 100%;
+            text-transform: uppercase;
+        }
+        .stn-input-group input[type="date"] {
+            text-transform: none;
+        }
+        .stn-input-group input:focus {
+            border-color: var(--color-primary);
+            background: rgba(0, 0, 0, 0.45);
+            box-shadow: 0 0 12px rgba(2, 245, 160, 0.15);
+        }
+
+        /* Cool Cities Chips */
+        .stn-cities-section {
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
+            padding-top: 18px;
+            margin-bottom: 18px;
+        }
+        .stn-cities-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+        .stn-cities-header h3 {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--color-text-main);
+        }
+        .stn-cities-header h3 i {
+            color: var(--color-accent);
+            font-size: 1.1rem;
+        }
+        .stn-cities-header .chip-hint {
+            font-size: 0.72rem;
+            color: var(--color-text-muted);
+        }
+
+        .stn-chips-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .stn-chip {
+            position: relative;
+            cursor: pointer;
+            user-select: none;
+        }
+        .stn-chip input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .stn-chip-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 14px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--color-text-muted);
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid var(--border-glass);
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            white-space: nowrap;
+        }
+        .stn-chip-label .chip-code {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-weight: 700;
+            letter-spacing: 0.03em;
+        }
+        .stn-chip-label .chip-name {
+            font-weight: 400;
+            opacity: 0.7;
+            font-size: 0.72rem;
+        }
+        .stn-chip:hover .stn-chip-label {
+            border-color: rgba(255, 255, 255, 0.2);
+            color: var(--color-text-main);
+            background: rgba(255, 255, 255, 0.05);
+        }
+        .stn-chip input:checked ~ .stn-chip-label {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(6, 182, 212, 0.1));
+            border-color: var(--color-accent);
+            color: #e0d4ff;
+            box-shadow: 0 0 16px rgba(139, 92, 246, 0.15),
+                        0 0 4px rgba(139, 92, 246, 0.2);
+        }
+        .stn-chip input:checked ~ .stn-chip-label .chip-code {
+            color: var(--color-accent);
+        }
+
+        /* Search Button */
+        .stn-search-btn {
+            width: 100%;
+            background: linear-gradient(135deg, var(--color-accent) 0%, var(--color-secondary) 100%);
+            color: #070b13;
+            border: none;
+            border-radius: 12px;
+            padding: 0.85rem 1.5rem;
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: var(--transition-smooth);
+            box-shadow: 0 4px 20px rgba(139, 92, 246, 0.25);
+        }
+        .stn-search-btn i { font-size: 1.15rem; }
+        .stn-search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 28px rgba(139, 92, 246, 0.4);
+            filter: brightness(1.08);
+        }
+        .stn-search-btn:active { transform: translateY(0); }
+        .stn-search-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* Status / Loading */
+        .stn-status {
+            text-align: center;
+            padding: 32px 16px;
+            color: var(--color-text-muted);
+            font-size: 0.9rem;
+        }
+        .stn-status .loader-spinner {
+            margin: 0 auto 12px;
+        }
+
+        /* Results Sections */
+        .stn-results-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .stn-section-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            margin-bottom: 12px;
+        }
+        .stn-section-header i {
+            font-size: 1.2rem;
+        }
+        .stn-section-header h2 {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 1.15rem;
+            font-weight: 700;
+        }
+        .stn-section-header .section-count {
+            margin-left: auto;
+            font-size: 0.75rem;
+            color: var(--color-text-muted);
+            background: rgba(255, 255, 255, 0.04);
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+        .stn-section-header.single-ticket i { color: var(--color-accent); }
+        .stn-section-header.build-own i { color: var(--color-secondary); }
+
+        /* Single-Ticket Stopover Card */
+        .stopover-card {
+            background: var(--panel-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+            padding: 18px 20px;
+            transition: var(--transition-smooth);
+            margin-bottom: 10px;
+        }
+        .stopover-card:hover {
+            background: var(--panel-glass-hover);
+            border-color: rgba(255, 255, 255, 0.12);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .stopover-card-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .layover-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            font-family: 'Outfit', system-ui, sans-serif;
+        }
+        .layover-pill i { font-size: 0.9rem; }
+        .layover-pill.standard {
+            background: rgba(139, 92, 246, 0.1);
+            border: 1px solid rgba(139, 92, 246, 0.25);
+            color: #c4b5fd;
+        }
+        .layover-pill.overnight {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(99, 102, 241, 0.1));
+            border: 1px solid rgba(139, 92, 246, 0.35);
+            color: #e0d4ff;
+            box-shadow: 0 0 12px rgba(139, 92, 246, 0.1);
+        }
+        .layover-pill.overnight i { color: #a78bfa; }
+
+        .stopover-price {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--color-primary);
+            letter-spacing: -0.02em;
+        }
+
+        .stopover-card-details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px 24px;
+            font-size: 0.8rem;
+            color: var(--color-text-muted);
+        }
+        .stopover-card-details span {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .stopover-card-details i { font-size: 0.85rem; color: var(--color-secondary); }
+
+        /* Journey Timeline (visual dot-line-dot) */
+        .journey-timeline {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            margin: 14px 0 6px;
+            padding: 0 4px;
+        }
+        .timeline-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 2px solid var(--color-text-muted);
+            background: transparent;
+        }
+        .timeline-dot.origin { border-color: var(--color-primary); background: var(--color-primary); }
+        .timeline-dot.stopover { border-color: var(--color-accent); background: var(--color-accent); width: 14px; height: 14px; box-shadow: 0 0 10px rgba(139,92,246,0.4); }
+        .timeline-dot.destination { border-color: var(--color-secondary); background: var(--color-secondary); }
+
+        .timeline-line {
+            flex: 1;
+            height: 2px;
+            background: rgba(255, 255, 255, 0.1);
+            position: relative;
+        }
+        .timeline-line.active {
+            background: linear-gradient(90deg, var(--color-primary), var(--color-accent));
+        }
+        .timeline-line.active-2 {
+            background: linear-gradient(90deg, var(--color-accent), var(--color-secondary));
+        }
+
+        .timeline-label {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: var(--color-text-muted);
+            white-space: nowrap;
+        }
+
+        .timeline-node-label {
+            text-align: center;
+            font-size: 0.7rem;
+            font-weight: 700;
+            margin-top: 4px;
+            font-family: 'Outfit', system-ui, sans-serif;
+            letter-spacing: 0.03em;
+        }
+        .timeline-node-label.origin { color: var(--color-primary); }
+        .timeline-node-label.stopover { color: var(--color-accent); }
+        .timeline-node-label.destination { color: var(--color-secondary); }
+
+        .timeline-node {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex-shrink: 0;
+        }
+
+        /* Build-Your-Own Card */
+        .byo-card {
+            background: var(--panel-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+            padding: 18px 20px;
+            transition: var(--transition-smooth);
+            margin-bottom: 10px;
+        }
+        .byo-card:hover {
+            background: var(--panel-glass-hover);
+            border-color: rgba(255, 255, 255, 0.12);
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .byo-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .byo-city-name {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 1.05rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .byo-city-name i {
+            color: var(--color-secondary);
+            font-size: 1.1rem;
+        }
+        .byo-total {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+        }
+        .byo-total-label {
+            font-size: 0.65rem;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .byo-total-price {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--color-primary);
+            letter-spacing: -0.02em;
+        }
+
+        .byo-legs {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .byo-leg {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            flex-wrap: wrap;
+        }
+        .byo-leg-label {
+            font-size: 0.68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            padding: 3px 8px;
+            border-radius: 6px;
+            flex-shrink: 0;
+        }
+        .byo-leg-label.leg1 {
+            background: rgba(2, 245, 160, 0.1);
+            color: var(--color-primary);
+        }
+        .byo-leg-label.leg2 {
+            background: rgba(6, 182, 212, 0.1);
+            color: var(--color-secondary);
+        }
+        .byo-leg-route {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-weight: 700;
+            font-size: 0.88rem;
+            flex: 1;
+            min-width: 100px;
+        }
+        .byo-leg-date {
+            font-size: 0.78rem;
+            color: var(--color-text-muted);
+        }
+        .byo-leg-price {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--color-primary);
+        }
+        .byo-leg-options {
+            font-size: 0.7rem;
+            color: var(--color-text-muted);
+        }
+
+        /* Empty State */
+        .stn-empty {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--color-text-muted);
+            font-size: 0.9rem;
+        }
+        .stn-empty i {
+            font-size: 2.5rem;
+            display: block;
+            margin-bottom: 12px;
+            opacity: 0.4;
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .stn-form-row {
+                flex-direction: column;
+            }
+            .stn-hero h1 { font-size: 1.7rem; }
+            .stopover-card-top { flex-direction: column; align-items: flex-start; }
+            .byo-header { flex-direction: column; align-items: flex-start; }
+            .byo-total { align-items: flex-start; }
+            .byo-leg { flex-direction: column; align-items: flex-start; gap: 6px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="bg-glow bg-glow-1"></div>
+    <div class="bg-glow bg-glow-2"></div>
+
+    <nav class="navbar glass-nav">
+        <div class="nav-container">
+            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
+                <i class="ph-fill ph-airplane-tilt brand-icon" aria-hidden="true"></i>
+                <h1>GoWilder</h1>
+            </a>
+
+            <div class="nav-links desktop-only">
+                <a href="index.html" class="nav-item" data-nav="home">Home</a>
+                <a href="cheapest.html" class="nav-item"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Cheapest Month</a>
+                <a href="routes.html" class="nav-item"><i class="ph ph-map-trifold" aria-hidden="true"></i> Routes</a>
+                <a href="day-trips.html" class="nav-item"><i class="ph ph-sun" aria-hidden="true"></i> Day Trips</a>
+                <a href="gowild.html" class="nav-item"><i class="ph-fill ph-lightning" aria-hidden="true"></i> GoWild Library</a>
+                <a href="skiplag.html" class="nav-item"><i class="ph ph-detective" aria-hidden="true"></i> Skiplag</a>
+                <a href="stay-the-night.html" class="nav-item active"><i class="ph ph-moon-stars" aria-hidden="true"></i> Stay the Night</a>
+                <a href="index.html?view=planner" class="nav-item ai-feature" data-nav="planner"><i class="ph ph-sparkle" aria-hidden="true"></i> Trip Planner <span class="badge">AI</span></a>
+            </div>
+
+            <div class="nav-user desktop-only">
+                <a href="profile.html" class="user-profile-btn">
+                    <div class="avatar">B</div>
+                    <span>Blake Young</span>
+                    <i class="ph ph-caret-down" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <button type="button" class="mobile-menu-btn mobile-only" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-drawer">
+                <i class="ph ph-list" aria-hidden="true"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="mobile-drawer-overlay" id="mobile-drawer-overlay" aria-hidden="true"></div>
+    <aside class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+        <div class="mobile-drawer__header">
+            <span class="mobile-drawer__title">Menu</span>
+            <button type="button" class="mobile-drawer__close" id="mobile-drawer-close" aria-label="Close menu">
+                <i class="ph ph-x" aria-hidden="true"></i>
+            </button>
+        </div>
+        <nav class="mobile-drawer__nav" aria-label="Primary">
+            <a href="index.html" class="mobile-drawer__link">Home</a>
+            <a href="cheapest.html" class="mobile-drawer__link"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Cheapest Month</a>
+            <a href="routes.html" class="mobile-drawer__link"><i class="ph ph-map-trifold" aria-hidden="true"></i> Routes</a>
+            <a href="day-trips.html" class="mobile-drawer__link"><i class="ph ph-sun" aria-hidden="true"></i> Day Trips</a>
+            <a href="gowild.html" class="mobile-drawer__link"><i class="ph-fill ph-lightning" aria-hidden="true"></i> GoWild Library</a>
+            <a href="skiplag.html" class="mobile-drawer__link"><i class="ph ph-detective" aria-hidden="true"></i> Skiplag</a>
+            <a href="stay-the-night.html" class="mobile-drawer__link mobile-drawer__link--active"><i class="ph ph-moon-stars" aria-hidden="true"></i> Stay the Night</a>
+            <a href="index.html?view=planner" class="mobile-drawer__link"><i class="ph ph-sparkle" aria-hidden="true"></i> Trip Planner <span class="badge-inline">AI</span></a>
+            <a href="profile.html" class="mobile-drawer__link">Profile</a>
+            <a href="profile.html#notifications" class="mobile-drawer__link">Notifications</a>
+        </nav>
+        <button type="button" class="mobile-drawer__signout" onclick="window.location.href='index.html'">Sign out</button>
+    </aside>
+
+    <main class="stn-shell">
+        <!-- Hero -->
+        <section class="stn-hero">
+            <div class="hero-icon"><i class="ph ph-moon-stars" aria-hidden="true"></i></div>
+            <h1>Stay the Night</h1>
+            <p class="hero-sub">Turn boring layovers into adventures. Find flights with extended stopovers in cities you actually want to visit.</p>
+        </section>
+
+        <!-- Search Console -->
+        <section class="stn-console">
+            <div class="stn-form-row">
+                <div class="stn-input-group">
+                    <label><i class="ph ph-airplane-takeoff" aria-hidden="true"></i> Origin</label>
+                    <input type="text" id="stn-origin" placeholder="DEN" maxlength="3" autocomplete="off">
+                </div>
+                <div class="stn-input-group">
+                    <label><i class="ph ph-airplane-landing" aria-hidden="true"></i> Destination</label>
+                    <input type="text" id="stn-dest" placeholder="MIA" maxlength="3" autocomplete="off">
+                </div>
+                <div class="stn-input-group">
+                    <label><i class="ph ph-calendar-blank" aria-hidden="true"></i> Departure</label>
+                    <input type="date" id="stn-date">
+                </div>
+            </div>
+
+            <!-- Cool Cities -->
+            <div class="stn-cities-section">
+                <div class="stn-cities-header">
+                    <h3><i class="ph ph-map-pin" aria-hidden="true"></i> Cool Cities</h3>
+                    <span class="chip-hint">Toggle cities you'd stop in</span>
+                </div>
+                <div class="stn-chips-grid" id="stn-chips-grid">
+                    <!-- Chips injected by JS -->
+                </div>
+            </div>
+
+            <button type="button" class="stn-search-btn" id="stn-search-btn">
+                <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+                Search Stopovers
+            </button>
+        </section>
+
+        <!-- Results -->
+        <div id="stn-results-area">
+            <div class="stn-empty" id="stn-initial-state">
+                <i class="ph ph-moon-stars" aria-hidden="true"></i>
+                Enter your route and pick your cool cities to find stopovers worth staying for.
+            </div>
+        </div>
+    </main>
+
+    <script>
+        (function () {
+            /* ── API Base ── */
+            function gowilderApiBase() {
+                if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+                    return `http://localhost:${location.port || 3000}`;
+                }
+                return '';
+            }
+
+            /* ── Default Cool Cities ── */
+            const DEFAULT_CITIES = [
+                { code: 'LAS', name: 'Las Vegas' },
+                { code: 'MIA', name: 'Miami' },
+                { code: 'ATL', name: 'Atlanta' },
+                { code: 'SJU', name: 'San Juan' },
+                { code: 'CUN', name: 'Cancún' },
+                { code: 'SAN', name: 'San Diego' },
+                { code: 'BNA', name: 'Nashville' },
+                { code: 'AUS', name: 'Austin' },
+                { code: 'MCO', name: 'Orlando' },
+                { code: 'DEN', name: 'Denver' },
+                { code: 'PHL', name: 'Philadelphia' },
+                { code: 'TPA', name: 'Tampa' },
+            ];
+
+            /* ── DOM refs ── */
+            const elOrigin = document.getElementById('stn-origin');
+            const elDest = document.getElementById('stn-dest');
+            const elDate = document.getElementById('stn-date');
+            const elChipsGrid = document.getElementById('stn-chips-grid');
+            const elSearchBtn = document.getElementById('stn-search-btn');
+            const elResultsArea = document.getElementById('stn-results-area');
+
+            /* ── Render City Chips ── */
+            function renderChips() {
+                elChipsGrid.innerHTML = DEFAULT_CITIES.map(c => `
+                    <label class="stn-chip">
+                        <input type="checkbox" value="${c.code}" checked>
+                        <span class="stn-chip-label">
+                            <span class="chip-code">${c.code}</span>
+                            <span class="chip-name">${c.name}</span>
+                        </span>
+                    </label>
+                `).join('');
+            }
+            renderChips();
+
+            /* ── Get selected cities ── */
+            function getSelectedCities() {
+                return Array.from(elChipsGrid.querySelectorAll('input:checked')).map(cb => cb.value);
+            }
+
+            /* ── Helpers ── */
+            function escHtml(s) {
+                return String(s == null ? '' : s)
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;');
+            }
+
+            function formatMoney(n) {
+                if (n == null || !Number.isFinite(Number(n))) return '—';
+                return `$${Number(n).toFixed(2)}`;
+            }
+
+            function formatDate(iso) {
+                if (!iso) return '';
+                const [y, m, d] = iso.split('-').map(Number);
+                const dt = new Date(y, m - 1, d);
+                return dt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', weekday: 'short' });
+            }
+
+            /* ── Search ── */
+            async function doSearch() {
+                const origin = elOrigin.value.trim().toUpperCase();
+                const dest = elDest.value.trim().toUpperCase();
+                const date = elDate.value;
+                const cities = getSelectedCities();
+
+                if (!origin || !dest || !date) {
+                    elResultsArea.innerHTML = `
+                        <div class="stn-empty">
+                            <i class="ph ph-warning-circle" aria-hidden="true"></i>
+                            Please fill in origin, destination, and departure date.
+                        </div>`;
+                    return;
+                }
+                if (!cities.length) {
+                    elResultsArea.innerHTML = `
+                        <div class="stn-empty">
+                            <i class="ph ph-map-pin-line" aria-hidden="true"></i>
+                            Select at least one cool city to search for stopovers.
+                        </div>`;
+                    return;
+                }
+
+                elSearchBtn.disabled = true;
+                elResultsArea.innerHTML = `
+                    <div class="stn-status">
+                        <div class="loader-spinner"></div>
+                        <div>Searching for stopovers in ${cities.length} cities…</div>
+                    </div>`;
+
+                const qs = new URLSearchParams({
+                    origin, destination: dest, date, coolCities: cities.join(',')
+                });
+
+                try {
+                    const res = await fetch(`${gowilderApiBase()}/api/stay-the-night?${qs}`);
+                    if (!res.ok) throw new Error(`Server responded ${res.status}`);
+                    const data = await res.json();
+                    renderResults(data, origin, dest);
+                } catch (err) {
+                    elResultsArea.innerHTML = `
+                        <div class="stn-empty">
+                            <i class="ph ph-wifi-slash" aria-hidden="true"></i>
+                            <strong>Could not reach the server.</strong><br>
+                            ${escHtml(err.message)}<br>
+                            <small>Make sure the server is running with <code style="font-size:12px;background:rgba(255,255,255,0.06);padding:2px 6px;border-radius:4px;">npm start</code></small>
+                        </div>`;
+                } finally {
+                    elSearchBtn.disabled = false;
+                }
+            }
+
+            /* ── Render Results ── */
+            function renderResults(data, origin, dest) {
+                const singleTickets = data.singleTicketStopovers || [];
+                const buildOwn = data.buildYourOwn || [];
+
+                if (!singleTickets.length && !buildOwn.length) {
+                    elResultsArea.innerHTML = `
+                        <div class="stn-empty">
+                            <i class="ph ph-airplane" aria-hidden="true"></i>
+                            No stopovers found for this route and date. Try different cities or another date.
+                        </div>`;
+                    return;
+                }
+
+                let html = '<div class="stn-results-wrap">';
+
+                /* ─ Single-Ticket Stopovers ─ */
+                if (singleTickets.length) {
+                    html += `
+                    <section>
+                        <div class="stn-section-header single-ticket">
+                            <i class="ph ph-ticket" aria-hidden="true"></i>
+                            <h2>Single-Ticket Stopovers</h2>
+                            <span class="section-count">${singleTickets.length} found</span>
+                        </div>`;
+
+                    singleTickets.forEach(s => {
+                        const hrs = s.layoverHours || 0;
+                        const isOvernight = hrs >= 10;
+                        const pillClass = isOvernight ? 'overnight' : 'standard';
+                        const pillIcon = isOvernight ? 'ph-moon-stars' : 'ph-clock';
+                        const overnightBadge = isOvernight
+                            ? '<span style="margin-left:6px;font-size:0.65rem;padding:2px 7px;border-radius:4px;background:linear-gradient(135deg,rgba(139,92,246,0.2),rgba(99,102,241,0.15));color:#c4b5fd;font-weight:700;">OVERNIGHT</span>'
+                            : '';
+
+                        const flightNums = (s.flightNumbers || []).join(' → ') || '—';
+                        const layoverCity = escHtml(s.layoverCityName || s.layoverCity || '');
+                        const layoverCode = escHtml(s.layoverCity || '');
+
+                        html += `
+                        <div class="stopover-card">
+                            <div class="stopover-card-top">
+                                <div>
+                                    <span class="layover-pill ${pillClass}">
+                                        <i class="ph ${pillIcon}" aria-hidden="true"></i>
+                                        ${hrs.toFixed(1)} hrs in ${layoverCity || layoverCode}
+                                    </span>
+                                    ${overnightBadge}
+                                </div>
+                                <div class="stopover-price">${formatMoney(s.price)}</div>
+                            </div>
+
+                            <div class="journey-timeline">
+                                <div class="timeline-node">
+                                    <div class="timeline-dot origin"></div>
+                                    <div class="timeline-node-label origin">${escHtml(origin)}</div>
+                                </div>
+                                <div class="timeline-line active" style="position:relative;">
+                                    <span class="timeline-label">${escHtml(s.departureTime || '')}</span>
+                                </div>
+                                <div class="timeline-node">
+                                    <div class="timeline-dot stopover"></div>
+                                    <div class="timeline-node-label stopover">${layoverCode}</div>
+                                </div>
+                                <div class="timeline-line active-2" style="position:relative;">
+                                    <span class="timeline-label">${hrs.toFixed(1)}h layover</span>
+                                </div>
+                                <div class="timeline-node">
+                                    <div class="timeline-dot destination"></div>
+                                    <div class="timeline-node-label destination">${escHtml(dest)}</div>
+                                </div>
+                            </div>
+
+                            <div class="stopover-card-details">
+                                <span><i class="ph ph-airplane" aria-hidden="true"></i> ${escHtml(flightNums)}</span>
+                                <span><i class="ph ph-clock" aria-hidden="true"></i> ${escHtml(s.totalDuration || '')}</span>
+                                ${s.departureTime ? `<span><i class="ph ph-arrow-right" aria-hidden="true"></i> ${escHtml(s.departureTime)} → ${escHtml(s.arrivalTime || '')}</span>` : ''}
+                            </div>
+                        </div>`;
+                    });
+
+                    html += '</section>';
+                }
+
+                /* ─ Build Your Own Stopover ─ */
+                if (buildOwn.length) {
+                    html += `
+                    <section>
+                        <div class="stn-section-header build-own">
+                            <i class="ph ph-wrench" aria-hidden="true"></i>
+                            <h2>Build Your Own Stopover</h2>
+                            <span class="section-count">${buildOwn.length} options</span>
+                        </div>`;
+
+                    buildOwn.forEach(b => {
+                        const city = escHtml(b.stopoverCityName || b.stopoverCity || '');
+                        const code = escHtml(b.stopoverCity || '');
+                        const totalPrice = (b.leg1Price || 0) + (b.leg2Price || 0);
+
+                        html += `
+                        <div class="byo-card">
+                            <div class="byo-header">
+                                <div class="byo-city-name">
+                                    <i class="ph ph-map-pin" aria-hidden="true"></i>
+                                    Stopover in ${city || code}
+                                </div>
+                                <div class="byo-total">
+                                    <span class="byo-total-label">Combined total</span>
+                                    <span class="byo-total-price">${formatMoney(b.totalPrice != null ? b.totalPrice : totalPrice)}</span>
+                                </div>
+                            </div>
+
+                            <div class="journey-timeline" style="margin-bottom:14px;">
+                                <div class="timeline-node">
+                                    <div class="timeline-dot origin"></div>
+                                    <div class="timeline-node-label origin">${escHtml(origin)}</div>
+                                </div>
+                                <div class="timeline-line active"></div>
+                                <div class="timeline-node">
+                                    <div class="timeline-dot stopover"></div>
+                                    <div class="timeline-node-label stopover">${code}</div>
+                                </div>
+                                <div class="timeline-line active-2"></div>
+                                <div class="timeline-node">
+                                    <div class="timeline-dot destination"></div>
+                                    <div class="timeline-node-label destination">${escHtml(dest)}</div>
+                                </div>
+                            </div>
+
+                            <div class="byo-legs">
+                                <div class="byo-leg">
+                                    <span class="byo-leg-label leg1">Leg 1</span>
+                                    <span class="byo-leg-route">${escHtml(origin)} → ${code}</span>
+                                    <span class="byo-leg-date">${formatDate(b.leg1Date || '')}</span>
+                                    <span class="byo-leg-price">${formatMoney(b.leg1Price)}</span>
+                                    ${b.leg1Options ? `<span class="byo-leg-options">${b.leg1Options} option${b.leg1Options !== 1 ? 's' : ''}</span>` : ''}
+                                </div>
+                                <div class="byo-leg">
+                                    <span class="byo-leg-label leg2">Leg 2</span>
+                                    <span class="byo-leg-route">${code} → ${escHtml(dest)}</span>
+                                    <span class="byo-leg-date">${formatDate(b.leg2Date || '')}</span>
+                                    <span class="byo-leg-price">${formatMoney(b.leg2Price)}</span>
+                                    ${b.leg2Options ? `<span class="byo-leg-options">${b.leg2Options} option${b.leg2Options !== 1 ? 's' : ''}</span>` : ''}
+                                </div>
+                            </div>
+                        </div>`;
+                    });
+
+                    html += '</section>';
+                }
+
+                html += '</div>';
+                elResultsArea.innerHTML = html;
+            }
+
+            /* ── Event Listeners ── */
+            elSearchBtn.addEventListener('click', doSearch);
+
+            [elOrigin, elDest].forEach(input => {
+                input.addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
+            });
+            elDate.addEventListener('change', () => {
+                if (elOrigin.value.trim() && elDest.value.trim()) doSearch();
+            });
+
+            /* Set default date to tomorrow */
+            const tomorrow = new Date();
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            elDate.value = tomorrow.toISOString().split('T')[0];
+
+            /* ── Mobile Drawer ── */
+            (function () {
+                function openDrawer() {
+                    var d = document.getElementById('mobile-drawer');
+                    var o = document.getElementById('mobile-drawer-overlay');
+                    var b = document.querySelector('.mobile-menu-btn');
+                    if (!d || !o) return;
+                    d.classList.add('is-open');
+                    o.classList.add('is-visible');
+                    d.setAttribute('aria-hidden', 'false');
+                    o.setAttribute('aria-hidden', 'false');
+                    document.body.classList.add('menu-open');
+                    if (b) b.setAttribute('aria-expanded', 'true');
+                }
+                function closeDrawer() {
+                    var d = document.getElementById('mobile-drawer');
+                    var o = document.getElementById('mobile-drawer-overlay');
+                    var b = document.querySelector('.mobile-menu-btn');
+                    if (!d || !o) return;
+                    d.classList.remove('is-open');
+                    o.classList.remove('is-visible');
+                    d.setAttribute('aria-hidden', 'true');
+                    o.setAttribute('aria-hidden', 'true');
+                    document.body.classList.remove('menu-open');
+                    if (b) b.setAttribute('aria-expanded', 'false');
+                }
+                document.addEventListener('DOMContentLoaded', function () {
+                    var menuBtn = document.querySelector('.mobile-menu-btn');
+                    var closeBtn = document.getElementById('mobile-drawer-close');
+                    var overlay = document.getElementById('mobile-drawer-overlay');
+                    menuBtn && menuBtn.addEventListener('click', function () {
+                        var open = menuBtn.getAttribute('aria-expanded') === 'true';
+                        open ? closeDrawer() : openDrawer();
+                    });
+                    closeBtn && closeBtn.addEventListener('click', closeDrawer);
+                    overlay && overlay.addEventListener('click', closeDrawer);
+                    document.addEventListener('keydown', function (e) {
+                        if (e.key === 'Escape') closeDrawer();
+                    });
+                });
+            })();
+        })();
+    </script>
+</body>
+</html>

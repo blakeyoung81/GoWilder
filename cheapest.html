@@ -1,0 +1,1842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Find the cheapest Frontier GoWild flights for the upcoming month to any destination.">
+    <meta name="theme-color" content="#FAF9F5">
+    <title>Cheapest Month — GoWilder</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <link rel="stylesheet" href="styles.css">
+
+    <style>
+        .cm-shell { max-width: 1240px; margin: 0 auto; padding: 22px 18px 56px; display:flex; flex-direction:column; gap:18px; }
+
+        .cm-hero { padding: 22px 24px; border-radius: 18px; }
+        .cm-hero__eyebrow { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.65; margin: 0; }
+        .cm-hero__title { font-family: 'Outfit', system-ui, sans-serif; font-size: 1.85rem; font-weight: 700; margin: 6px 0 6px; }
+        .cm-hero__lead { margin: 0; opacity: 0.78; max-width: 720px; line-height: 1.5; }
+
+        .cm-form { display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; padding: 18px; border-radius: 16px; align-items:end; }
+        .cm-field label { display:block; font-size: 12px; text-transform:uppercase; letter-spacing:0.06em; opacity:0.7; margin-bottom:4px; }
+        .cm-field input, .cm-field select {
+            width: 100%; padding: 10px 12px; border-radius: 10px;
+            border: 1px solid rgba(0,0,0,0.12); background: rgba(255,255,255,0.95);
+            font: inherit; color: inherit;
+        }
+        .cm-field--check { display:flex; align-items:center; gap:8px; padding-top:22px; font-size:13px; }
+        .cm-actions { grid-column: 1 / -1; display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top: 4px; }
+
+        .cm-progress-wrap { background: rgba(255,255,255,0.6); padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(0,0,0,0.06); display:none; }
+        .cm-progress-wrap.is-visible { display: block; }
+        .cm-progress-bar { height: 6px; background: rgba(0,0,0,0.07); border-radius: 999px; overflow: hidden; margin: 8px 0 6px; }
+        .cm-progress-fill { height: 100%; background: linear-gradient(90deg, #7B5AFF, #C0392B); width: 0%; transition: width 0.25s ease; }
+        .cm-progress-meta { font-size: 12px; opacity: 0.7; display:flex; justify-content: space-between; flex-wrap:wrap; gap:6px; }
+
+        .cm-summary { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+        .cm-stat {
+            background: rgba(255,255,255,0.55); border: 1px solid rgba(0,0,0,0.06);
+            border-radius: 14px; padding: 14px 16px;
+        }
+        .cm-stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.65; }
+        .cm-stat .value { font-family: 'Outfit', system-ui, sans-serif; font-weight: 700; font-size: 1.6rem; margin-top: 2px; }
+        .cm-stat .sub   { font-size: 12px; opacity: 0.6; margin-top: 2px; }
+        .cm-stat--accent { background: linear-gradient(135deg, rgba(46,160,67,0.15), rgba(123,90,255,0.10)); border-color: rgba(46,160,67,0.30); }
+
+        .cm-best-strip { display:flex; flex-wrap:wrap; gap:10px; padding: 14px 16px; border-radius:14px; }
+        .cm-best-chip {
+            display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px;
+            background: rgba(255,255,255,0.85); border-radius: 999px;
+            border: 1px solid rgba(0,0,0,0.07); font-size: 13px; cursor: pointer;
+        }
+        .cm-best-chip strong { font-family:'Outfit', system-ui, sans-serif; font-weight:700; }
+        .cm-best-chip:hover { background: white; box-shadow: 0 2px 12px rgba(0,0,0,0.06); }
+        .cm-best-chip__price { color: #1f7a32; font-weight: 700; }
+
+        .cm-grid-wrap { background: rgba(255,255,255,0.55); padding: 16px 16px 18px; border-radius: 16px; border: 1px solid rgba(0,0,0,0.05); }
+        .cm-grid-head { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:8px; margin-bottom: 10px; }
+        .cm-grid-head h2 { font-family:'Outfit', system-ui, sans-serif; font-size: 1.2rem; font-weight:600; margin:0; }
+        .cm-grid-head .hint { font-size: 12px; opacity: 0.65; }
+
+        .cm-dow { display:grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 6px; margin-bottom: 6px; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.6; }
+        .cm-dow span { text-align: center; padding: 2px 0; }
+        .cm-grid { display:grid; grid-template-columns: repeat(7, minmax(0,1fr)); gap: 6px; }
+
+        .cm-cell {
+            min-height: 92px; border-radius: 10px; padding: 8px 8px 6px;
+            display:flex; flex-direction:column; justify-content:space-between;
+            background: rgba(0,0,0,0.04); border: 1px solid rgba(0,0,0,0.05);
+            position: relative; overflow: hidden; cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.2s ease;
+        }
+        .cm-cell__dur { font-size: 10px; opacity: 0.75; margin-top: 1px; line-height: 1.1; }
+        .cm-cell__count { font-size: 9px; opacity: 0.6; margin-top: 1px; }
+        .cm-cell:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,0.08); }
+        .cm-cell--placeholder { background: transparent; border-color: transparent; cursor: default; pointer-events: none; }
+        .cm-cell--placeholder:hover { transform: none; box-shadow: none; }
+        .cm-cell--loading { background: repeating-linear-gradient(45deg, rgba(0,0,0,0.04), rgba(0,0,0,0.04) 8px, rgba(0,0,0,0.07) 8px, rgba(0,0,0,0.07) 16px); }
+        .cm-cell__date { font-size: 11px; opacity: 0.7; display:flex; justify-content:space-between; }
+        .cm-cell__num { font-family:'Outfit', system-ui, sans-serif; font-weight:600; font-size:14px; }
+        .cm-cell__price { font-family:'Outfit', system-ui, sans-serif; font-weight: 700; font-size: 1.05rem; }
+        .cm-cell__tier { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; opacity: 0.7; }
+        .cm-cell__carrier { position:absolute; top:6px; right:6px; font-size:10px; font-weight:800; padding: 3px 6px; border-radius:5px; font-family:'Outfit',system-ui,sans-serif; letter-spacing:0.04em; line-height:1; pointer-events:none; box-shadow: 0 1px 2px rgba(0,0,0,0.18), inset 0 0 0 1px rgba(255,255,255,0.18); z-index:1; }
+        .cm-cell { position: relative; }
+        .cm-cell--best { outline: 2px solid rgba(46,160,67,0.55); }
+        .cm-cell--empty { background: rgba(255,255,255,0.45); color: rgba(0,0,0,0.45); }
+        .cm-cell--empty .cm-cell__price { font-size: 13px; opacity:0.55; }
+        .cm-cell--gap {
+            background: repeating-linear-gradient(135deg, rgba(0,0,0,0.04), rgba(0,0,0,0.04) 6px, rgba(0,0,0,0.07) 6px, rgba(0,0,0,0.07) 12px);
+            color: rgba(0,0,0,0.55);
+        }
+        .cm-cell--gap .cm-cell__price { font-size: 12px; font-weight: 600; opacity: 0.75; }
+        .cm-cell--missed {
+            background: linear-gradient(135deg, rgba(231,156,11,0.10), rgba(231,156,11,0.04));
+            border-color: rgba(231,156,11,0.35);
+            color: #6F5A0A;
+            cursor: pointer;
+            pointer-events: auto;
+        }
+        .cm-cell--missed .cm-cell__price { font-size: 12px; font-weight: 600; }
+        .cm-cell--missed .cm-cell__tier { color: #a3791f; font-weight: 600; font-size: 9px; }
+
+        /* heatmap tiers (apply gentle gradient by price quintile) */
+        .cm-cell--q1 { background: linear-gradient(135deg, #B7E4C7, #74C69D); color: #0F3D2C; border-color: rgba(46,160,67,0.35); }
+        .cm-cell--q2 { background: linear-gradient(135deg, #D8F3DC, #B7E4C7); color: #1B5733; border-color: rgba(46,160,67,0.20); }
+        .cm-cell--q3 { background: linear-gradient(135deg, #FFF3B0, #FFE08A); color: #6F5A0A; border-color: rgba(231,156,11,0.30); }
+        .cm-cell--q4 { background: linear-gradient(135deg, #FFD6A5, #FFB088); color: #6B2E0E; border-color: rgba(231,90,40,0.35); }
+        .cm-cell--q5 { background: linear-gradient(135deg, #FFB4A2, #E5989B); color: #5B0E1A; border-color: rgba(192,57,43,0.40); }
+        .cm-cell--gowild::after {
+            content:'GoWild'; position:absolute; top:6px; right:6px; font-size:9px;
+            background: rgba(123,90,255,0.18); color:#3F2C9F; padding: 1px 5px; border-radius: 4px; font-weight:600; letter-spacing:0.04em;
+        }
+
+        .cm-legend { display:flex; gap:8px; flex-wrap:wrap; font-size: 11px; opacity: 0.75; margin-top: 10px; align-items:center; }
+        .cm-legend .swatch { display:inline-block; width:14px; height:14px; border-radius:4px; vertical-align: middle; margin-right: 4px; border: 1px solid rgba(0,0,0,0.06); }
+
+        .cm-list-wrap { background: rgba(255,255,255,0.55); border-radius: 16px; overflow: hidden; border: 1px solid rgba(0,0,0,0.05); }
+        .cm-list-head { display:flex; align-items:center; justify-content:space-between; padding: 14px 18px; flex-wrap:wrap; gap:8px; }
+        .cm-list-head h2 { font-family:'Outfit', system-ui, sans-serif; font-size: 1.15rem; font-weight:600; margin:0; }
+        .cm-list-toggle button { background:none; border:1px solid rgba(0,0,0,0.10); border-radius:8px; padding:5px 10px; font-size:12px; cursor:pointer; }
+        .cm-list-toggle button.is-active { background: #111; color: white; border-color:#111; }
+
+        /* Per-day flight card list (replaces the dense table) */
+        .cm-rows { padding: 0 14px 14px; display:flex; flex-direction:column; gap:14px; }
+        .cm-day-group { background: rgba(255,255,255,0.45); border:1px solid rgba(0,0,0,0.05); border-radius:14px; padding: 10px 12px 12px; }
+        .cm-day-group__head { display:flex; align-items:baseline; justify-content:space-between; gap:8px; flex-wrap:wrap; padding: 4px 6px 8px; }
+        .cm-day-group__date { font-family:'Outfit',system-ui,sans-serif; font-weight:600; font-size:14px; }
+        .cm-day-group__meta { font-size: 12px; opacity: 0.65; }
+
+        .flight-card { background: #fff; border: 1px solid rgba(0,0,0,0.08); border-radius: 12px; padding: 10px 12px; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+        .flight-card:hover { border-color: rgba(0,0,0,0.18); box-shadow: 0 4px 14px rgba(0,0,0,0.05); }
+        .flight-card + .flight-card { margin-top: 8px; }
+        .flight-card--gowild { border-color: rgba(46,160,67,0.45); background: linear-gradient(180deg, rgba(46,160,67,0.04), #fff 60%); }
+        .flight-card__row { display:flex; align-items:center; gap:14px; }
+
+        /* Inline route visualization: airport-box → segment → airport-box → ... */
+        .flight-card__route {
+            display:flex;
+            align-items:stretch;
+            gap:0;
+            flex:1 1 auto;
+            min-width:0;
+        }
+        .flight-card__total {
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+            padding: 0 10px 0 0;
+            border-right: 1px dashed rgba(0,0,0,0.10);
+            margin-right: 10px;
+            flex-shrink: 0;
+        }
+        .flight-card__total-dur { font-family:'Outfit',system-ui,sans-serif; font-weight:700; font-size:0.92rem; color:#111; }
+        .flight-card__total-stops { font-size:10px; color:#a3791f; margin-top: 2px; }
+        .flight-card__total-stops.nonstop { color:#1f7a32; }
+        .flight-card__airport {
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+            text-align:center;
+            min-width:56px;
+            flex-shrink:0;
+        }
+        .flight-card__airport .iata { font-family:'Outfit',system-ui,sans-serif; font-weight:700; font-size:1rem; color:#111; line-height: 1.1; }
+        .flight-card__airport .time { font-size:11px; color:#555; line-height: 1.3; }
+        .flight-card__airport .time--arr { color:#666; }
+        .flight-card__airport .time--dep { color:#222; font-weight:500; }
+        .flight-card__airport .layover-pill {
+            font-size:9px;
+            margin-top:3px;
+            background: rgba(231,156,11,0.15);
+            color:#8c6510;
+            padding: 1px 5px;
+            border-radius: 3px;
+            font-weight:600;
+            white-space: nowrap;
+        }
+        .flight-card__nextday-inline {
+            font-size:9px;
+            background: rgba(201,99,66,0.15);
+            color: #9a4226;
+            padding: 0 3px;
+            border-radius: 3px;
+            font-weight: 600;
+            margin-left: 2px;
+            vertical-align: middle;
+        }
+        .flight-card__segment {
+            flex: 1 1 60px;
+            min-width: 50px;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            justify-content:center;
+            padding: 0 4px;
+        }
+        .flight-card__segment .line { display:flex; align-items:center; width:100%; }
+        .flight-card__segment .line .l { height:1px; background:rgba(0,0,0,0.18); flex:1 1 auto; }
+        .flight-card__segment .plane { width:14px; height:14px; color:#C96342; margin: 0 4px; flex-shrink:0; }
+        .flight-card__segment .seg-meta { display:flex; gap:6px; margin-top:3px; font-size:10px; color:#888; }
+        .flight-card__segment .seg-meta .fno { color:#888; }
+        .flight-card__pricebox { display:flex; align-items:center; gap:10px; flex-shrink:0; }
+        .flight-card__price { font-family:'Outfit',system-ui,sans-serif; font-weight:700; font-size:1.15rem; color:#C96342; }
+        .flight-card__tier { font-size:10px; text-transform:uppercase; letter-spacing:0.06em; padding: 2px 6px; border-radius:4px; font-weight:600; }
+        .flight-card__tier--gw { background:rgba(46,160,67,0.15); color:#1f7a32; }
+        .flight-card__tier--std { background:rgba(0,0,0,0.06); color:#555; }
+        .airline-badge { display:inline-flex; align-items:center; gap:4px; font-size:10px; font-weight:700; padding: 3px 7px; border-radius:5px; letter-spacing:0.04em; font-family:'Outfit',system-ui,sans-serif; line-height:1; flex-shrink:0; }
+        .airline-badge .al-name { font-weight:500; opacity:0.85; letter-spacing:0; text-transform:none; font-size:10px; }
+        .airline-badge--F9 { background:#006344; color:#fff; }
+        .airline-badge--AA { background:#0078D2; color:#fff; }
+        .airline-badge--DL { background:#003366; color:#fff; }
+        .airline-badge--UA { background:#002244; color:#fff; }
+        .airline-badge--WN { background:#F9B233; color:#1a1a1a; }
+        .airline-badge--B6 { background:#1A2D74; color:#fff; }
+        .airline-badge--AS { background:#01426A; color:#fff; }
+        .airline-badge--NK { background:#FFEC00; color:#1a1a1a; }
+        .airline-badge--G4 { background:#FFB100; color:#1a1a1a; }
+        .airline-badge--SY { background:#0033A0; color:#fff; }
+        .airline-badge--MX { background:#0E1FAB; color:#fff; }
+        .airline-badge--XP { background:#21C0C7; color:#003244; }
+        .airline-badge--HA { background:#9D2F8A; color:#fff; }
+        .airline-badge--AC { background:#D22F2F; color:#fff; }
+        .airline-badge--WS { background:#0F6FA3; color:#fff; }
+        .airline-badge--default { background:#3D3D3D; color:#fff; }
+        .source-pill { font-size:10px; opacity:0.55; padding:2px 6px; border-radius:4px; background:rgba(0,0,0,0.04); letter-spacing:0.02em; }
+        .cm-carriers { grid-column: 1 / -1; padding: 12px 14px 4px; border-top: 1px dashed rgba(0,0,0,0.07); margin-top: 6px; }
+        .cm-carriers__head { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom: 10px; }
+        .cm-carriers__title { font-size:11px; text-transform:uppercase; letter-spacing:0.06em; opacity:0.75; font-weight:600; display:flex; gap:8px; align-items:center; }
+        .cm-carriers__hint { font-size:10px; font-weight:500; opacity:0.55; text-transform:none; letter-spacing:0; }
+        .cm-carriers__presets { display:flex; gap:6px; align-items:center; flex-wrap:wrap; }
+        .cm-preset { font-size:11px; padding: 4px 10px; border-radius:6px; border:1px solid rgba(0,0,0,0.12); background:rgba(255,255,255,0.6); cursor:pointer; font-weight:500; transition: all 0.15s ease; }
+        .cm-preset:hover { background:rgba(255,255,255,0.95); border-color:rgba(0,0,0,0.22); }
+        .cm-carriers__gowild { display:flex; align-items:center; gap:6px; font-size:11px; cursor:pointer; padding: 4px 10px; border-left: 1px solid rgba(0,0,0,0.08); margin-left: 4px; }
+        .cm-carriers__grid { display:flex; flex-wrap:wrap; gap:6px; }
+        .cm-carrier-pill { display:inline-flex; align-items:center; gap:6px; padding: 6px 10px; border-radius:18px; font-size:12px; font-weight:600; cursor:pointer; user-select:none; border: 1.5px solid transparent; background: rgba(0,0,0,0.04); color: rgba(0,0,0,0.45); transition: all 0.12s ease; line-height:1; font-family:'Outfit',system-ui,sans-serif; }
+        .cm-carrier-pill:hover { background: rgba(0,0,0,0.08); color: rgba(0,0,0,0.7); }
+        .cm-carrier-pill .pill-code { font-weight:800; font-size:11px; padding: 2px 5px; border-radius:4px; line-height:1; background: rgba(0,0,0,0.12); color: inherit; }
+        .cm-carrier-pill .pill-name { letter-spacing:0.01em; font-weight:500; }
+        .cm-carrier-pill[aria-pressed="true"] { color:#fff; }
+        .cm-carrier-pill[aria-pressed="true"] .pill-code { background: rgba(255,255,255,0.22); color:#fff; }
+        .cm-carrier-pill[aria-pressed="true"].pill--F9 { background:#006344; }
+        .cm-carrier-pill[aria-pressed="true"].pill--AA { background:#0078D2; }
+        .cm-carrier-pill[aria-pressed="true"].pill--DL { background:#003366; }
+        .cm-carrier-pill[aria-pressed="true"].pill--UA { background:#002244; }
+        .cm-carrier-pill[aria-pressed="true"].pill--WN { background:#F9B233; color:#1a1a1a; }
+        .cm-carrier-pill[aria-pressed="true"].pill--WN .pill-code { background: rgba(0,0,0,0.18); color:#1a1a1a; }
+        .cm-carrier-pill[aria-pressed="true"].pill--B6 { background:#1A2D74; }
+        .cm-carrier-pill[aria-pressed="true"].pill--AS { background:#01426A; }
+        .cm-carrier-pill[aria-pressed="true"].pill--NK { background:#FFEC00; color:#1a1a1a; }
+        .cm-carrier-pill[aria-pressed="true"].pill--NK .pill-code { background: rgba(0,0,0,0.18); color:#1a1a1a; }
+        .cm-carrier-pill[aria-pressed="true"].pill--G4 { background:#FFB100; color:#1a1a1a; }
+        .cm-carrier-pill[aria-pressed="true"].pill--G4 .pill-code { background: rgba(0,0,0,0.18); color:#1a1a1a; }
+        .cm-carrier-pill[aria-pressed="true"].pill--SY { background:#0033A0; }
+        .cm-carrier-pill[aria-pressed="true"].pill--MX { background:#0E1FAB; }
+        .cm-carrier-pill[aria-pressed="true"].pill--XP { background:#21C0C7; color:#003244; }
+        .cm-carrier-pill[aria-pressed="true"].pill--XP .pill-code { background: rgba(0,0,0,0.18); color:#003244; }
+        .cm-carrier-pill[aria-pressed="true"].pill--HA { background:#9D2F8A; }
+        .cm-carrier-pill[aria-pressed="true"].pill--AC { background:#D22F2F; }
+        .cm-carrier-pill[aria-pressed="true"].pill--WS { background:#0F6FA3; }
+        .flight-card--external { border-left: 3px solid #6366F1; }
+        .flight-card--external .flight-card__price { color:#4F46E5; }
+        .flight-card--external .flight-card__book { background:#4F46E5; }
+        .flight-card--external .flight-card__book:hover { background:#3B30C0; }
+        .flight-card__book { background:#C96342; color:#fff !important; padding: 6px 12px; border-radius:6px; font-size:12px; font-weight:600; text-decoration:none; transition:background 0.15s ease; white-space:nowrap; }
+        .flight-card__book:hover { background:#b5573a; }
+        .flight-card__details { margin-top: 8px; padding-top: 8px; border-top: 1px dashed rgba(0,0,0,0.08); font-size: 12px; color:#444; }
+        .flight-card__details summary { cursor:pointer; user-select:none; color:#666; font-weight:500; list-style:none; }
+        .flight-card__details summary::-webkit-details-marker { display:none; }
+        .flight-card__details summary:hover { color:#111; }
+        .flight-card__details summary::before { content:'▸ '; opacity:0.6; }
+        .flight-card__details[open] summary::before { content:'▾ '; }
+        .leg-row { display:grid; grid-template-columns: 56px 1fr auto; gap:8px; padding: 4px 0; align-items:center; }
+        .leg-row .leg-iata { font-weight:600; font-family:'Outfit',system-ui,sans-serif; }
+        .leg-row .leg-times { color:#444; }
+        .leg-row .leg-meta { color:#888; font-size: 11px; text-align:right; }
+        .leg-layover { padding: 4px 0 4px 56px; font-size:11px; color:#a3791f; font-style:italic; }
+        .flight-card__fares { display:flex; gap:10px; margin-top:6px; font-size: 11px; color:#666; flex-wrap:wrap; }
+        .flight-card__fares span { padding: 2px 6px; background:rgba(0,0,0,0.04); border-radius:4px; }
+        .flight-card__nextday { font-size:9px; background:rgba(201,99,66,0.12); color:#9a4226; padding: 1px 4px; border-radius: 3px; vertical-align: middle; margin-left:3px; font-weight:600; }
+
+        @media (max-width: 640px) {
+            .flight-card__row { flex-wrap:wrap; }
+            .flight-card__pricebox { width:100%; justify-content:flex-end; }
+        }
+
+        .cm-empty, .cm-error { padding: 40px 20px; text-align:center; opacity:0.78; }
+        .cm-error { color:#c0392b; }
+
+        @media (max-width: 640px) {
+            .cm-cell { min-height: 70px; padding: 6px; }
+            .cm-cell__date { font-size: 10px; }
+            .cm-cell__price { font-size: 0.95rem; }
+            .cm-table th, .cm-table td { padding: 8px 10px; font-size: 13px; }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar glass-nav">
+        <div class="nav-container">
+            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
+                <i class="ph-fill ph-airplane-tilt brand-icon" aria-hidden="true"></i>
+                <h1>GoWilder</h1>
+            </a>
+
+            <div class="nav-links desktop-only">
+                <a href="index.html" class="nav-item">Home</a>
+                <a href="cheapest.html" class="nav-item active"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Cheapest Month</a>
+                <a href="routes.html" class="nav-item"><i class="ph ph-map-trifold" aria-hidden="true"></i> Routes</a>
+                <a href="day-trips.html" class="nav-item"><i class="ph ph-sun" aria-hidden="true"></i> Day Trips</a>
+                <a href="gowild.html" class="nav-item"><i class="ph-fill ph-lightning" aria-hidden="true"></i> GoWild Library</a>
+                <a href="skiplag.html" class="nav-item"><i class="ph ph-detective" aria-hidden="true"></i> Skiplag</a>
+                <a href="stay-the-night.html" class="nav-item"><i class="ph ph-moon-stars" aria-hidden="true"></i> Stay the Night</a>
+                <a href="index.html?view=planner" class="nav-item ai-feature"><i class="ph ph-sparkle" aria-hidden="true"></i> Trip Planner <span class="badge">AI</span></a>
+            </div>
+
+            <div class="nav-user desktop-only">
+                <a href="profile.html" class="user-profile-btn">
+                    <div class="avatar">B</div>
+                    <span>Blake Young</span>
+                    <i class="ph ph-caret-down" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <button type="button" class="mobile-menu-btn mobile-only" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-drawer">
+                <i class="ph ph-list" aria-hidden="true"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="mobile-drawer-overlay" id="mobile-drawer-overlay" aria-hidden="true"></div>
+    <aside class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+        <div class="mobile-drawer__header">
+            <span class="mobile-drawer__title">Menu</span>
+            <button type="button" class="mobile-drawer__close" id="mobile-drawer-close" aria-label="Close menu">
+                <i class="ph ph-x" aria-hidden="true"></i>
+            </button>
+        </div>
+        <nav class="mobile-drawer__nav" aria-label="Primary">
+            <a href="index.html" class="mobile-drawer__link">Home</a>
+            <a href="cheapest.html" class="mobile-drawer__link mobile-drawer__link--active"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Cheapest Month</a>
+            <a href="routes.html" class="mobile-drawer__link"><i class="ph ph-map-trifold" aria-hidden="true"></i> Routes</a>
+            <a href="day-trips.html" class="mobile-drawer__link"><i class="ph ph-sun" aria-hidden="true"></i> Day Trips</a>
+            <a href="gowild.html" class="mobile-drawer__link"><i class="ph-fill ph-lightning" aria-hidden="true"></i> GoWild Library</a>
+            <a href="skiplag.html" class="mobile-drawer__link"><i class="ph ph-detective" aria-hidden="true"></i> Skiplag</a>
+            <a href="stay-the-night.html" class="mobile-drawer__link"><i class="ph ph-moon-stars" aria-hidden="true"></i> Stay the Night</a>
+            <a href="index.html?view=planner" class="mobile-drawer__link"><i class="ph ph-sparkle" aria-hidden="true"></i> Trip Planner <span class="badge-inline">AI</span></a>
+            <a href="profile.html" class="mobile-drawer__link">Profile</a>
+        </nav>
+        <button type="button" class="mobile-drawer__signout" onclick="window.location.href='index.html'">Sign out</button>
+    </aside>
+
+    <main class="cm-shell">
+        <header class="cm-hero glass-panel">
+            <p class="cm-hero__eyebrow">Frontier · GoWild-aware month sweep</p>
+            <h1 class="cm-hero__title">Cheapest flights for the upcoming month</h1>
+            <p class="cm-hero__lead">Pick an origin and destination. We sweep every day in your window, surface the cheapest Frontier itinerary per day, and rank GoWild! seats up front. Cached scrapes return instantly; new dates are pulled live and saved to your library.</p>
+        </header>
+
+        <section class="cm-form glass-panel" aria-label="Configure month sweep">
+            <div class="cm-field">
+                <label for="cm-origin">Origin (IATA or city)</label>
+                <input id="cm-origin" type="text" maxlength="40" placeholder="DEN — Denver" autocomplete="off" spellcheck="false" list="cm-airport-list">
+            </div>
+            <div class="cm-field">
+                <label for="cm-dest">Destination (IATA or city)</label>
+                <input id="cm-dest" type="text" maxlength="40" placeholder="LAS — Las Vegas" autocomplete="off" spellcheck="false" list="cm-airport-list">
+            </div>
+            <datalist id="cm-airport-list"></datalist>
+            <div class="cm-field">
+                <label for="cm-start-date">Start date</label>
+                <input id="cm-start-date" type="date">
+            </div>
+            <div class="cm-field">
+                <label for="cm-end-date">End date</label>
+                <input id="cm-end-date" type="date">
+            </div>
+            <div class="cm-actions">
+                <button type="button" class="btn-secondary" id="cm-cancel" disabled>Cancel scan</button>
+                <button type="button" class="btn-secondary" id="cm-refresh" title="Re-scrape every day live, bypassing cache. Slower but catches Frontier inventory changes.">
+                    <i class="ph ph-arrows-clockwise" aria-hidden="true"></i> Refresh live
+                </button>
+                <button type="button" class="btn-primary" id="cm-go">
+                    <span>Find cheapest days</span>
+                    <i class="ph-bold ph-magnifying-glass" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <!-- Carrier checklist (sits under the origin/dest/date row) -->
+            <div class="cm-carriers" id="cm-carriers" aria-label="Airlines to include">
+                <div class="cm-carriers__head">
+                    <div class="cm-carriers__title">
+                        Airlines to include
+                        <span class="cm-carriers__hint" id="cm-carriers-hint">all 14 selected</span>
+                    </div>
+                    <div class="cm-carriers__presets">
+                        <button type="button" class="cm-preset" data-preset="all">All</button>
+                        <button type="button" class="cm-preset" data-preset="none">None</button>
+                        <button type="button" class="cm-preset" data-preset="us-major">US majors</button>
+                        <button type="button" class="cm-preset" data-preset="ulcc">ULCC only</button>
+                        <button type="button" class="cm-preset" data-preset="f9">Frontier only</button>
+                        <label class="cm-carriers__gowild" title="When checked, only show Frontier itineraries that are bookable with a GoWild! pass.">
+                            <input type="checkbox" id="cm-gowild"> GoWild seats only
+                        </label>
+                    </div>
+                </div>
+                <div class="cm-carriers__grid" id="cm-carriers-grid"></div>
+            </div>
+        </section>
+
+        <section class="cm-progress-wrap" id="cm-progress" aria-live="polite">
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;"><i class="ph ph-spinner ph-spin" aria-hidden="true"></i> <span id="cm-progress-title">Scanning the next month…</span></div>
+            <div class="cm-progress-bar"><div class="cm-progress-fill" id="cm-progress-fill"></div></div>
+            <div class="cm-progress-meta">
+                <span id="cm-progress-count">0 / 0 days</span>
+                <span id="cm-progress-current"></span>
+                <span id="cm-progress-found">no flights yet</span>
+            </div>
+        </section>
+
+        <section class="cm-progress-wrap" id="cm-multi-progress" aria-live="polite" style="border-color:rgba(99,102,241,0.25);background:linear-gradient(135deg,rgba(99,102,241,0.07),rgba(168,85,247,0.04));">
+            <div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;">
+                <i class="ph ph-airplane-takeoff ph-spin" aria-hidden="true"></i>
+                <span id="cm-multi-progress-title">Scanning other airlines (this is slow — runs in background)…</span>
+                <button type="button" id="cm-multi-cancel" class="btn-secondary" style="margin-left:auto;font-size:11px;padding:4px 10px;">Stop</button>
+            </div>
+            <div class="cm-progress-bar"><div class="cm-progress-fill" id="cm-multi-progress-fill" style="background:linear-gradient(90deg,#6366F1,#A855F7);"></div></div>
+            <div class="cm-progress-meta">
+                <span id="cm-multi-progress-count">0 / 0 days</span>
+                <span id="cm-multi-progress-current"></span>
+                <span id="cm-multi-progress-found">no offers yet</span>
+            </div>
+        </section>
+
+        <section id="cm-summary" class="cm-summary" hidden></section>
+        <section id="cm-best-strip" class="cm-best-strip glass-panel" hidden></section>
+
+        <section id="cm-grid-wrap" class="cm-grid-wrap" hidden>
+            <div class="cm-grid-head">
+                <h2 id="cm-grid-title">Calendar heatmap</h2>
+                <span class="hint" id="cm-grid-hint">Tap any day to book on Frontier</span>
+            </div>
+            <div class="cm-dow"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+            <div class="cm-grid" id="cm-grid"></div>
+            <div class="cm-legend">
+                <span>Price tier:</span>
+                <span><span class="swatch" style="background:linear-gradient(135deg,#B7E4C7,#74C69D);"></span> Cheapest</span>
+                <span><span class="swatch" style="background:linear-gradient(135deg,#D8F3DC,#B7E4C7);"></span> Low</span>
+                <span><span class="swatch" style="background:linear-gradient(135deg,#FFF3B0,#FFE08A);"></span> Mid</span>
+                <span><span class="swatch" style="background:linear-gradient(135deg,#FFD6A5,#FFB088);"></span> High</span>
+                <span><span class="swatch" style="background:linear-gradient(135deg,#FFB4A2,#E5989B);"></span> Top</span>
+                <span><span class="swatch" style="background:repeating-linear-gradient(135deg, rgba(0,0,0,0.04), rgba(0,0,0,0.04) 4px, rgba(0,0,0,0.07) 4px, rgba(0,0,0,0.07) 8px);"></span> No service</span>
+                <span><span class="swatch" style="background:linear-gradient(135deg,rgba(231,156,11,0.20),rgba(231,156,11,0.05));"></span> Try refresh</span>
+                <span style="margin-left:8px;">· tile shows the cheapest carrier (F9 GoWild, AA, DL, NK, G4 …)</span>
+            </div>
+        </section>
+
+        <section id="cm-list-wrap" class="cm-list-wrap" hidden>
+            <div class="cm-list-head">
+                <h2 id="cm-list-title">All flights · grouped by day</h2>
+                <div class="cm-list-toggle" id="cm-list-toggle">
+                    <button type="button" data-sort="price" class="is-active">Cheapest first</button>
+                    <button type="button" data-sort="date">By date</button>
+                    <button type="button" data-sort="gowild">GoWild only</button>
+                    <button type="button" data-sort="all-flat">All flights (flat)</button>
+                </div>
+            </div>
+            <div id="cm-rows" class="cm-rows"></div>
+        </section>
+
+        <div id="cm-empty" class="cm-empty" hidden></div>
+        <div id="cm-error" class="cm-error" hidden></div>
+    </main>
+
+    <script>
+        (function () {
+            const API_BASE = (function () {
+                if (window.location.protocol === 'file:') {
+                    const port = window.__GOWILDER_SERVER_PORT__ || '3000';
+                    return `http://127.0.0.1:${port}`;
+                }
+                return '';
+            })();
+
+            const els = {
+                origin: document.getElementById('cm-origin'),
+                dest: document.getElementById('cm-dest'),
+                startDate: document.getElementById('cm-start-date'),
+                endDate: document.getElementById('cm-end-date'),
+                gowild: document.getElementById('cm-gowild'),
+                carriersGrid: document.getElementById('cm-carriers-grid'),
+                carriersHint: document.getElementById('cm-carriers-hint'),
+                go: document.getElementById('cm-go'),
+                refresh: document.getElementById('cm-refresh'),
+                cancel: document.getElementById('cm-cancel'),
+                progress: document.getElementById('cm-progress'),
+                progressTitle: document.getElementById('cm-progress-title'),
+                progressFill: document.getElementById('cm-progress-fill'),
+                progressCount: document.getElementById('cm-progress-count'),
+                progressCurrent: document.getElementById('cm-progress-current'),
+                progressFound: document.getElementById('cm-progress-found'),
+                multiProgress: document.getElementById('cm-multi-progress'),
+                multiProgressTitle: document.getElementById('cm-multi-progress-title'),
+                multiProgressFill: document.getElementById('cm-multi-progress-fill'),
+                multiProgressCount: document.getElementById('cm-multi-progress-count'),
+                multiProgressCurrent: document.getElementById('cm-multi-progress-current'),
+                multiProgressFound: document.getElementById('cm-multi-progress-found'),
+                multiCancel: document.getElementById('cm-multi-cancel'),
+                summary: document.getElementById('cm-summary'),
+                bestStrip: document.getElementById('cm-best-strip'),
+                gridWrap: document.getElementById('cm-grid-wrap'),
+                gridTitle: document.getElementById('cm-grid-title'),
+                grid: document.getElementById('cm-grid'),
+                listWrap: document.getElementById('cm-list-wrap'),
+                listTitle: document.getElementById('cm-list-title'),
+                listToggle: document.getElementById('cm-list-toggle'),
+                rows: document.getElementById('cm-rows'),
+                empty: document.getElementById('cm-empty'),
+                error: document.getElementById('cm-error'),
+            };
+
+            /** Map common airline names → IATA codes for the badge. */
+            const AIRLINE_NAME_TO_CODE = {
+                'american airlines':'AA','american':'AA',
+                'delta air lines':'DL','delta airlines':'DL','delta':'DL',
+                'united airlines':'UA','united':'UA',
+                'southwest airlines':'WN','southwest':'WN',
+                'jetblue':'B6','jetblue airways':'B6',
+                'alaska airlines':'AS','alaska':'AS',
+                'spirit airlines':'NK','spirit':'NK',
+                'frontier airlines':'F9','frontier':'F9',
+                'allegiant air':'G4','allegiant':'G4',
+                'sun country':'SY','sun country airlines':'SY',
+                'breeze':'MX','breeze airways':'MX',
+                'avelo':'XP','avelo airlines':'XP',
+                'hawaiian':'HA','hawaiian airlines':'HA',
+                'air canada':'AC','westjet':'WS',
+            };
+            const AIRLINE_KNOWN_CODES = new Set(['F9','AA','DL','UA','WN','B6','AS','NK','G4','SY','MX','XP','HA','AC','WS']);
+            function airlineCodeOf(f) {
+                /* Frontier rows (carrier='F9', airline='Frontier') handled trivially.
+                   LetsFG rows: prefer the carrier field, fall back to mapping the
+                   long airline name to its IATA code. */
+                const raw = (f.carrier || f.airline || '').toString().trim();
+                if (!raw) return '';
+                if (/^[A-Z0-9]{2,3}$/i.test(raw)) return raw.toUpperCase();
+                const key = raw.toLowerCase();
+                return AIRLINE_NAME_TO_CODE[key] || raw.toUpperCase().slice(0, 3);
+            }
+            function airlineBadgeHtml(f) {
+                const code = airlineCodeOf(f) || 'F9';
+                const klass = AIRLINE_KNOWN_CODES.has(code) ? `airline-badge--${code}` : 'airline-badge--default';
+                const name = (f.airline && f.airline !== code) ? f.airline : '';
+                return `<span class="airline-badge ${klass}">${escapeHtml(code)}${name ? `<span class="al-name">${escapeHtml(name)}</span>` : ''}</span>`;
+            }
+
+            /**
+             * Carriers shown in the picker. Order = display order. The pill
+             * picks up its colors from the `.pill--<CODE>` CSS rules above.
+             * Add a carrier here + a CSS rule above to expose it in the UI.
+             */
+            const CARRIERS = [
+                { code: 'F9', name: 'Frontier' },
+                { code: 'AA', name: 'American' },
+                { code: 'DL', name: 'Delta' },
+                { code: 'UA', name: 'United' },
+                { code: 'WN', name: 'Southwest' },
+                { code: 'B6', name: 'JetBlue' },
+                { code: 'AS', name: 'Alaska' },
+                { code: 'NK', name: 'Spirit' },
+                { code: 'G4', name: 'Allegiant' },
+                { code: 'SY', name: 'Sun Country' },
+                { code: 'MX', name: 'Breeze' },
+                { code: 'XP', name: 'Avelo' },
+                { code: 'HA', name: 'Hawaiian' },
+                { code: 'AC', name: 'Air Canada' },
+                { code: 'WS', name: 'WestJet' },
+            ];
+            const CARRIER_PRESETS = {
+                'all':       CARRIERS.map(c => c.code),
+                'none':      [],
+                'us-major':  ['AA', 'DL', 'UA', 'WN', 'B6', 'AS', 'HA'],
+                'ulcc':      ['F9', 'NK', 'G4', 'SY', 'MX', 'XP'],
+                'f9':        ['F9'],
+            };
+
+            /**
+             * Set of currently-selected carrier codes. Mutating this set
+             * doesn't automatically rerender; call `paintCarrierPicker()`.
+             */
+            const selectedCarriers = new Set();
+
+            function getSelectedCarriers() {
+                return Array.from(selectedCarriers);
+            }
+            function isCarrierSelected(code) {
+                return selectedCarriers.has(String(code || '').toUpperCase());
+            }
+
+            function loadCarrierSelection() {
+                /* URL > localStorage > "all". URL param 'airlines' is a CSV
+                   like 'AA,DL,UA' so external links can deep-link a curated
+                   filter. */
+                const url = new URL(window.location.href);
+                const fromQs = url.searchParams.get('airlines');
+                const fromLs = localStorage.getItem('cm.carriers');
+                let codes;
+                if (fromQs != null) {
+                    codes = fromQs.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+                } else if (fromLs != null) {
+                    codes = fromLs.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
+                } else {
+                    codes = CARRIERS.map(c => c.code);
+                }
+                selectedCarriers.clear();
+                for (const c of codes) if (CARRIERS.some(x => x.code === c)) selectedCarriers.add(c);
+            }
+            function persistCarrierSelection() {
+                localStorage.setItem('cm.carriers', getSelectedCarriers().join(','));
+            }
+
+            function buildCarrierPicker() {
+                if (!els.carriersGrid) return;
+                els.carriersGrid.innerHTML = CARRIERS.map(c => `
+                    <button type="button"
+                            class="cm-carrier-pill pill--${c.code}"
+                            data-code="${c.code}"
+                            aria-pressed="false">
+                        <span class="pill-code">${escapeHtml(c.code)}</span>
+                        <span class="pill-name">${escapeHtml(c.name)}</span>
+                    </button>`).join('');
+
+                els.carriersGrid.addEventListener('click', e => {
+                    const btn = e.target.closest('.cm-carrier-pill');
+                    if (!btn) return;
+                    const code = btn.getAttribute('data-code');
+                    if (!code) return;
+                    if (selectedCarriers.has(code)) selectedCarriers.delete(code);
+                    else selectedCarriers.add(code);
+                    paintCarrierPicker();
+                    persistCarrierSelection();
+                    rerenderAfterCarrierChange();
+                });
+
+                document.querySelectorAll('[data-preset]').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const preset = btn.getAttribute('data-preset');
+                        const codes = CARRIER_PRESETS[preset];
+                        if (!Array.isArray(codes)) return;
+                        selectedCarriers.clear();
+                        for (const c of codes) selectedCarriers.add(c);
+                        paintCarrierPicker();
+                        persistCarrierSelection();
+                        rerenderAfterCarrierChange();
+                    });
+                });
+            }
+
+            /**
+             * Filter + repaint without re-fetching. Cheap because all data is
+             * already in `lastResult.days[i]._allFlights`.
+             */
+            function rerenderAfterCarrierChange() {
+                if (!lastResult) return;
+                applyCarrierFilter(lastResult);
+                recomputeStats(lastResult);
+                buildCalendarGrid(lastResult);
+                buildSummary(lastResult);
+                buildBestStrip(lastResult);
+                renderListRows();
+            }
+
+            function paintCarrierPicker() {
+                if (!els.carriersGrid) return;
+                els.carriersGrid.querySelectorAll('.cm-carrier-pill').forEach(btn => {
+                    const code = btn.getAttribute('data-code');
+                    btn.setAttribute('aria-pressed', selectedCarriers.has(code) ? 'true' : 'false');
+                });
+                if (els.carriersHint) {
+                    const n = selectedCarriers.size;
+                    if (n === CARRIERS.length) els.carriersHint.textContent = `all ${n} selected`;
+                    else if (n === 0) els.carriersHint.textContent = 'none selected — pick at least one';
+                    else els.carriersHint.textContent = `${n} of ${CARRIERS.length} selected`;
+                }
+            }
+
+            function escapeHtml(s) {
+                return String(s == null ? '' : s)
+                    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+            }
+            const escapeAttr = escapeHtml;
+            function fmtMoney(n) {
+                if (n == null || !Number.isFinite(Number(n))) return '—';
+                return '$' + Number(n).toFixed(2);
+            }
+            function fmtMoneyInt(n) {
+                if (n == null || !Number.isFinite(Number(n))) return '—';
+                return '$' + Math.round(Number(n));
+            }
+            function parseISO(iso) {
+                const [y, m, d] = iso.split('-').map(Number);
+                return new Date(y, m - 1, d);
+            }
+            function fmtDow(iso) {
+                return parseISO(iso).toLocaleDateString('en-US', { weekday: 'short' });
+            }
+            function fmtNum(iso) {
+                return parseISO(iso).getDate();
+            }
+            function fmtLong(iso) {
+                return parseISO(iso).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
+            }
+            function bookingUrl(o, d, iso) {
+                const [y, mo, day] = iso.split('-').map(Number);
+                const dd = new Date(y, mo - 1, day).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+                const params = new URLSearchParams({ o1: o, d1: d, dd1: dd, ADT: '1', mon: 'true', promo: '', ftype: 'STD' });
+                return `https://booking.flyfrontier.com/Flight/InternalSelect?${params.toString()}`;
+            }
+
+            function toLocalISODate(date) {
+                const y = date.getFullYear();
+                const m = String(date.getMonth() + 1).padStart(2, '0');
+                const d = String(date.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+            function daysFromNow(n) {
+                const d = new Date();
+                d.setHours(0, 0, 0, 0);
+                d.setDate(d.getDate() + n);
+                return toLocalISODate(d);
+            }
+            function applyRangeChip(chip) {
+                if (chip === 'weekend') {
+                    const t = new Date(); t.setHours(0, 0, 0, 0);
+                    const dow = t.getDay();
+                    const fri = (5 - dow + 7) % 7 || 7;
+                    const start = new Date(t); start.setDate(t.getDate() + fri);
+                    const end = new Date(start); end.setDate(start.getDate() + 2);
+                    els.startDate.value = toLocalISODate(start);
+                    els.endDate.value = toLocalISODate(end);
+                    return;
+                }
+                if (chip === 'month') {
+                    const t = new Date(); t.setHours(0, 0, 0, 0);
+                    const end = new Date(t.getFullYear(), t.getMonth() + 1, 0);
+                    els.startDate.value = toLocalISODate(t);
+                    els.endDate.value = toLocalISODate(end);
+                    return;
+                }
+                const n = Number(chip);
+                if (Number.isFinite(n) && n > 0) {
+                    els.startDate.value = daysFromNow(1);
+                    els.endDate.value = daysFromNow(n);
+                }
+            }
+
+            function loadDefaults() {
+                const url = new URL(window.location.href);
+                const o = (url.searchParams.get('origin') || localStorage.getItem('cm.origin') || 'DEN').toUpperCase();
+                const d = (url.searchParams.get('destination') || localStorage.getItem('cm.dest') || 'LAS').toUpperCase();
+                const gw = (url.searchParams.get('goWild') || localStorage.getItem('cm.gw')) === '1';
+                els.origin.value = o;
+                els.dest.value = d;
+                els.gowild.checked = gw;
+
+                const today = daysFromNow(0);
+                const cap = daysFromNow(180);
+                els.startDate.min = today;
+                els.startDate.max = cap;
+                els.endDate.min = today;
+                els.endDate.max = cap;
+
+                const savedStart = url.searchParams.get('startDate') || localStorage.getItem('cm.start');
+                const savedEnd = url.searchParams.get('endDate') || localStorage.getItem('cm.end');
+                if (savedStart && savedEnd && savedStart <= savedEnd) {
+                    els.startDate.value = savedStart;
+                    els.endDate.value = savedEnd;
+                } else {
+                    applyRangeChip('30');
+                }
+
+                els.startDate.addEventListener('change', () => {
+                    if (els.endDate.value && els.endDate.value < els.startDate.value) {
+                        els.endDate.value = els.startDate.value;
+                    }
+                    els.endDate.min = els.startDate.value || today;
+                });
+
+                if (url.searchParams.get('go') === '1') runScan();
+            }
+
+            function persistInputs() {
+                localStorage.setItem('cm.origin', els.origin.value.toUpperCase());
+                localStorage.setItem('cm.dest', els.dest.value.toUpperCase());
+                localStorage.setItem('cm.start', els.startDate.value);
+                localStorage.setItem('cm.end', els.endDate.value);
+                localStorage.setItem('cm.gw', els.gowild.checked ? '1' : '0');
+            }
+
+            /**
+             * Accept "DEN", "den", "DEN — Denver, CO", or "Denver — DEN" and
+             * pluck the 3-letter IATA so users can type cities too.
+             */
+            function cleanIata(v) {
+                const raw = String(v || '').trim();
+                if (!raw) return '';
+                const upper = raw.toUpperCase();
+                const m = upper.match(/\b([A-Z]{3})\b/);
+                if (m) return m[1];
+                return upper.replace(/[^A-Z]/g, '').slice(0, 3);
+            }
+
+            async function loadAirportsList() {
+                try {
+                    const r = await fetch(`${API_BASE}/api/frontier-airports`);
+                    if (!r.ok) return;
+                    const payload = await r.json();
+                    const airports = payload.airports || [];
+                    window.__CM_FRONTIER_AIRPORT_STATS__ = payload.stats || null;
+                    const dl = document.getElementById('cm-airport-list');
+                    if (!dl) return;
+                    /* Every station we know about — datalist IDs are compact (code-first)
+                       so Frontier-only users get the full searchable set. */
+                    dl.innerHTML = airports
+                        .map(a =>
+                            `<option value="${escapeAttr(a.code + ' — ' + (a.city || a.name || a.code).trim())}"></option>`
+                        )
+                        .join('');
+                } catch { /* offline; quick chips still work */ }
+            }
+
+            function priceQuintile(price, min, max) {
+                if (!Number.isFinite(price) || min == null || max == null) return 'q3';
+                if (max - min < 0.01) return 'q1';
+                const r = (price - min) / (max - min);
+                if (r < 0.2) return 'q1';
+                if (r < 0.4) return 'q2';
+                if (r < 0.6) return 'q3';
+                if (r < 0.8) return 'q4';
+                return 'q5';
+            }
+
+            function clearState() {
+                els.summary.hidden = true;
+                els.summary.innerHTML = '';
+                els.bestStrip.hidden = true;
+                els.bestStrip.innerHTML = '';
+                els.gridWrap.hidden = true;
+                els.grid.innerHTML = '';
+                els.listWrap.hidden = true;
+                els.rows.innerHTML = '';
+                els.empty.hidden = true;
+                els.empty.innerHTML = '';
+                els.error.hidden = true;
+                els.error.innerHTML = '';
+                hideMultiProgress();
+            }
+
+            function showMultiProgress(origin, dest, total, startIso, endIso) {
+                els.multiProgress.classList.add('is-visible');
+                els.multiProgressTitle.textContent = `Scanning other airlines: ${origin} → ${dest} (${startIso} → ${endIso}, ${total} day${total === 1 ? '' : 's'})…`;
+                els.multiProgressFill.style.width = '0%';
+                els.multiProgressCount.textContent = `0 / ${total} days`;
+                els.multiProgressCurrent.textContent = '';
+                els.multiProgressFound.textContent = 'no offers yet';
+            }
+            function hideMultiProgress() { els.multiProgress.classList.remove('is-visible'); }
+            function updateMultiProgress({ done, total, date, source, flightCount, cheapestSoFarUsd, elapsedMs }) {
+                els.multiProgressFill.style.width = `${Math.round((done / total) * 100)}%`;
+                els.multiProgressCount.textContent = `${done} / ${total} days`;
+                const timing = elapsedMs ? ` · ${Math.round(elapsedMs/1000)}s` : '';
+                els.multiProgressCurrent.textContent = date ? `Latest: ${date} (${source || 'unknown'} · ${flightCount || 0} offers${timing})` : '';
+                els.multiProgressFound.textContent = cheapestSoFarUsd != null ? `Cheapest non-Frontier so far: ${fmtMoney(cheapestSoFarUsd)}` : 'no offers yet';
+            }
+
+            function showProgress(origin, dest, total, startIso, endIso) {
+                els.progress.classList.add('is-visible');
+                const win = startIso && endIso
+                    ? ` (${startIso} → ${endIso}, ${total} day${total === 1 ? '' : 's'})`
+                    : ` for the next ${total} day${total === 1 ? '' : 's'}`;
+                els.progressTitle.textContent = `Scanning ${origin} → ${dest}${win}…`;
+                els.progressFill.style.width = '0%';
+                els.progressCount.textContent = `0 / ${total} days`;
+                els.progressCurrent.textContent = '';
+                els.progressFound.textContent = 'no flights yet';
+            }
+            function hideProgress() { els.progress.classList.remove('is-visible'); }
+
+            function updateProgress({ done, total, iso, source, price, cheapestSoFar }) {
+                els.progressFill.style.width = `${Math.round((done / total) * 100)}%`;
+                els.progressCount.textContent = `${done} / ${total} days`;
+                els.progressCurrent.textContent = iso ? `Latest: ${iso} (${source || 'unknown'}${price != null ? ` · ${fmtMoney(price)}` : ''})` : '';
+                els.progressFound.textContent = cheapestSoFar != null ? `Cheapest so far: ${fmtMoney(cheapestSoFar)}` : 'no flights yet';
+            }
+
+            /**
+             * Pick the right book link for a flight: Frontier deeplink for F9
+             * (works straight from our IATA+date params), otherwise the
+             * `bookingUrl` LetsFG sent us (OTA or direct airline). Falls back
+             * to the Frontier deeplink if nothing else is available.
+             */
+            function flightBookingUrl(f, origin, destination, iso) {
+                if (!f) return bookingUrl(origin, destination, iso);
+                const code = airlineCodeOf(f);
+                if (code === 'F9') return bookingUrl(origin, destination, iso);
+                if (f.bookingUrl) return f.bookingUrl;
+                return bookingUrl(origin, destination, iso);
+            }
+
+            /**
+             * Drop flights for carriers the user has unchecked, refresh each
+             * day's `cheapest` to be the cheapest *visible* flight, and
+             * preserve the raw set in `_allFlights` so re-checking a carrier
+             * restores the data without a round-trip.
+             */
+            function applyCarrierFilter(result) {
+                if (!result || !Array.isArray(result.days)) return;
+                const allowed = selectedCarriers;
+                const allCarriersPicked =
+                    allowed.size >= CARRIERS.length && CARRIERS.every(c => allowed.has(c.code));
+                /** Fast path — nothing is being hidden */
+                if (allCarriersPicked) {
+                    for (const day of result.days) {
+                        if (!Array.isArray(day._allFlights)) {
+                            day._allFlights = Array.isArray(day.flights) ? day.flights.slice() : (day.cheapest ? [day.cheapest] : []);
+                        }
+                        day.flights = Array.isArray(day._allFlights) ? day._allFlights : [];
+                        day.flightCount = day.flights.length;
+                        day.cheapest = day.flights[0] || null;
+                    }
+                    return;
+                }
+                for (const day of result.days) {
+                    if (!Array.isArray(day._allFlights)) {
+                        day._allFlights = Array.isArray(day.flights) ? day.flights.slice() : (day.cheapest ? [day.cheapest] : []);
+                    }
+                    const visible = day._allFlights.filter(f => allowed.has(airlineCodeOf(f)));
+                    visible.sort((a, b) => Number(a.price) - Number(b.price));
+                    day.flights = visible;
+                    day.flightCount = visible.length;
+                    day.cheapest = visible[0] || null;
+                    /* Clear schedule-gap flags when there are visible flights
+                       again; restore them when the filter empties the day. */
+                    if (visible.length) {
+                        delete day.reason;
+                        delete day.reasonDetail;
+                    }
+                }
+            }
+
+            /**
+             * Recompute the result-level stats from the (possibly merged) day
+             * rows so the summary tiles, best-strip, and heatmap quintiles
+             * track non-Frontier offers as they stream in.
+             */
+            function recomputeStats(result) {
+                const priced = result.days.filter(d => d.cheapest && Number.isFinite(Number(d.cheapest.price)));
+                const prices = priced.map(d => Number(d.cheapest.price));
+                result.stats = result.stats || {};
+                result.stats.totalDays = result.days.length;
+                result.stats.daysWithFlights = priced.length;
+                result.stats.daysEmpty = result.days.filter(d => !d.cheapest && d.source !== 'error').length;
+                result.stats.daysErrored = result.days.filter(d => d.source === 'error').length;
+                result.stats.lowest = prices.length ? Math.min(...prices) : null;
+                result.stats.highest = prices.length ? Math.max(...prices) : null;
+                result.stats.average = prices.length ? Math.round((prices.reduce((s, p) => s + p, 0) / prices.length) * 100) / 100 : null;
+                const gw = priced
+                    .map(d => d.flights ? d.flights.find(f => f.goWildBookable) : (d.cheapest.goWildBookable ? d.cheapest : null))
+                    .filter(Boolean)
+                    .map(f => Number(f.price));
+                result.stats.lowestGoWild = gw.length ? Math.min(...gw) : null;
+                const best = priced.length
+                    ? priced.reduce((m, d) => Number(d.cheapest.price) < Number(m.cheapest.price) ? d : m)
+                    : null;
+                result.cheapestDate = best ? best.date : null;
+            }
+
+            function buildCalendarGrid(result) {
+                els.gridTitle.textContent = `Calendar heatmap · ${result.origin} → ${result.destination}`;
+                /* Show distinct carriers in the hint so the user sees that the
+                   heatmap reflects more than just Frontier when multi-airline
+                   data has merged in. */
+                const carrierSet = new Set();
+                for (const d of result.days) {
+                    if (d.cheapest) carrierSet.add(airlineCodeOf(d.cheapest));
+                }
+                const hintEl = document.getElementById('cm-grid-hint');
+                if (hintEl) {
+                    if (carrierSet.size === 0) {
+                        hintEl.textContent = 'Tap any day to book';
+                    } else if (carrierSet.size === 1 && carrierSet.has('F9')) {
+                        hintEl.textContent = 'Tap any day to book on Frontier';
+                    } else {
+                        const list = Array.from(carrierSet).slice(0, 6).join(' · ');
+                        hintEl.textContent = `Tap any day to book — covering ${list}${carrierSet.size > 6 ? ` (+${carrierSet.size - 6} more)` : ''}`;
+                    }
+                }
+                els.grid.innerHTML = '';
+                if (!result.days.length) return;
+                const firstDate = parseISO(result.days[0].date);
+                const leading = firstDate.getDay();
+
+                const prices = result.days.filter(d => d.cheapest).map(d => Number(d.cheapest.price));
+                const min = prices.length ? Math.min(...prices) : null;
+                const max = prices.length ? Math.max(...prices) : null;
+                const bestDate = result.cheapestDate;
+
+                for (let i = 0; i < leading; i++) {
+                    const ph = document.createElement('div');
+                    ph.className = 'cm-cell cm-cell--placeholder';
+                    els.grid.appendChild(ph);
+                }
+                for (const day of result.days) {
+                    const isMissed = !day.cheapest && day.reason === 'possiblyMissed';
+                    const cellEl = day.cheapest ? 'a' : (isMissed ? 'button' : 'div');
+                    const cell = document.createElement(cellEl);
+                    cell.className = 'cm-cell';
+                    const extraCount = Array.isArray(day.flights) ? day.flights.length : (day.cheapest ? 1 : 0);
+                    if (!day.cheapest) {
+                        cell.classList.add('cm-cell--empty');
+                        if (day.reason === 'scheduleGap') {
+                            cell.classList.add('cm-cell--gap');
+                            cell.title = `${fmtLong(day.date)} — No service from ${escapeHtml(result.origin)} on ${day.dayOfWeek}s in this window`;
+                        } else if (isMissed) {
+                            cell.classList.add('cm-cell--missed');
+                            cell.title = `${fmtLong(day.date)} — empty result for this date but other ${day.dayOfWeek}s in this window had flights. Click to re-scrape.`;
+                            cell.type = 'button';
+                            cell.addEventListener('click', () => refreshSingleDay(day.date, result.origin, result.destination));
+                        } else {
+                            cell.title = `${fmtLong(day.date)} — no flights found`;
+                        }
+                    } else {
+                        const cheap = day.cheapest;
+                        const code = airlineCodeOf(cheap);
+                        const isF9 = code === 'F9';
+                        const q = priceQuintile(Number(cheap.price), min, max);
+                        cell.classList.add(`cm-cell--${q}`);
+                        if (cheap.goWildBookable) cell.classList.add('cm-cell--gowild');
+                        if (bestDate === day.date) cell.classList.add('cm-cell--best');
+                        cell.href = flightBookingUrl(cheap, result.origin, result.destination, day.date);
+                        cell.target = '_blank';
+                        cell.rel = 'noopener noreferrer';
+                        const altDurs = extraCount > 1
+                            ? ' · also: ' + day.flights.slice(1, 4).map(f => `${fmtMoneyInt(f.price)} ${airlineCodeOf(f)} ${f.duration || ''}`).join(', ')
+                            : '';
+                        const carrierName = (cheap.airline && cheap.airline !== code) ? ` (${cheap.airline})` : '';
+                        const stopsTxt = cheap.stops === 0 ? 'nonstop' : `${cheap.stops} stop${cheap.stops === 1 ? '' : 's'}`;
+                        cell.title = `${fmtLong(day.date)} — ${fmtMoney(cheap.price)} on ${code}${carrierName} · ${stopsTxt} · ${cheap.duration || ''}${altDurs}${isF9 ? '' : (cheap.bookingUrl ? ' — opens external booking site' : '')}`;
+                    }
+                    const dur = day.cheapest && day.cheapest.duration ? day.cheapest.duration.replace(' hrs ', 'h ').replace(' hr ', 'h ').replace(' min', 'm') : '';
+                    let emptyContent;
+                    if (day.reason === 'scheduleGap') {
+                        emptyContent = `<div class="cm-cell__price">no service</div><div class="cm-cell__tier">schedule gap</div>`;
+                    } else if (day.reason === 'possiblyMissed') {
+                        emptyContent = `<div class="cm-cell__price">retry?</div><div class="cm-cell__tier">click to refresh</div>`;
+                    } else {
+                        emptyContent = `<div class="cm-cell__price">no flights</div><div class="cm-cell__tier">&nbsp;</div>`;
+                    }
+                    let carrierChip = '';
+                    if (day.cheapest) {
+                        const code = airlineCodeOf(day.cheapest);
+                        const klass = AIRLINE_KNOWN_CODES.has(code) ? `airline-badge--${code}` : 'airline-badge--default';
+                        carrierChip = `<span class="cm-cell__carrier ${klass}">${escapeHtml(code)}</span>`;
+                    }
+                    const tierLabel = day.cheapest
+                        ? (day.cheapest.goWildBookable ? 'GoWild' : (airlineCodeOf(day.cheapest) === 'F9' ? 'Standard' : (day.cheapest.airline || airlineCodeOf(day.cheapest))))
+                        : '';
+                    cell.innerHTML = `
+                        ${carrierChip}
+                        <div class="cm-cell__date">
+                          <span class="cm-cell__num">${fmtNum(day.date)}</span>
+                          <span>${escapeHtml(day.dayOfWeek)}</span>
+                        </div>
+                        <div>
+                          ${day.cheapest
+                            ? `<div class="cm-cell__price">${fmtMoneyInt(day.cheapest.price)}</div>
+                               <div class="cm-cell__tier">${escapeHtml(tierLabel)}</div>
+                               ${dur ? `<div class="cm-cell__dur">${escapeHtml(dur)}</div>` : ''}
+                               ${extraCount > 1 ? `<div class="cm-cell__count">+${extraCount - 1} more</div>` : ''}`
+                            : emptyContent}
+                        </div>`;
+                    els.grid.appendChild(cell);
+                }
+                els.gridWrap.hidden = false;
+            }
+
+            function buildSummary(result) {
+                const s = result.stats;
+                const bestDay = result.cheapestDate
+                    ? result.days.find(d => d.date === result.cheapestDate)
+                    : null;
+                const bestCheap = bestDay && bestDay.cheapest ? bestDay.cheapest : null;
+                const bestCarrier = bestCheap
+                    ? `${airlineCodeOf(bestCheap)}${bestCheap.airline && bestCheap.airline !== airlineCodeOf(bestCheap) ? ` · ${bestCheap.airline}` : ''}`
+                    : '';
+                els.summary.innerHTML = `
+                  <div class="cm-stat cm-stat--accent">
+                    <div class="label">Cheapest day</div>
+                    <div class="value">${fmtMoneyInt(s.lowest)}</div>
+                    <div class="sub">${result.cheapestDate ? `${escapeHtml(fmtLong(result.cheapestDate))}${bestCarrier ? ` · ${escapeHtml(bestCarrier)}` : ''}` : 'no priced days'}</div>
+                  </div>
+                  <div class="cm-stat">
+                    <div class="label">Cheapest GoWild</div>
+                    <div class="value">${fmtMoneyInt(s.lowestGoWild)}</div>
+                    <div class="sub">${s.lowestGoWild == null ? 'no GoWild seats in window' : `lowest GoWild in window`}</div>
+                  </div>
+                  <div class="cm-stat">
+                    <div class="label">Average per day</div>
+                    <div class="value">${fmtMoneyInt(s.average)}</div>
+                    <div class="sub">${s.daysWithFlights} of ${s.totalDays} days had fares</div>
+                  </div>
+                  <div class="cm-stat">
+                    <div class="label">Most expensive</div>
+                    <div class="value">${fmtMoneyInt(s.highest)}</div>
+                    <div class="sub">${s.daysErrored ? `${s.daysErrored} scrape error(s)` : 'all dates scraped cleanly'}</div>
+                  </div>`;
+                els.summary.hidden = false;
+            }
+
+            function buildBestStrip(result) {
+                const priced = result.days
+                    .filter(d => d.cheapest)
+                    .sort((a, b) => Number(a.cheapest.price) - Number(b.cheapest.price));
+                if (!priced.length) { els.bestStrip.hidden = true; return; }
+                const top5 = priced.slice(0, 5);
+                els.bestStrip.innerHTML = `<div style="font-weight:600;font-size:13px;align-self:center;margin-right:6px;">Top 5 days:</div>` + top5.map(d => {
+                    const cheap = d.cheapest;
+                    const code = airlineCodeOf(cheap);
+                    const klass = AIRLINE_KNOWN_CODES.has(code) ? `airline-badge--${code}` : 'airline-badge--default';
+                    const carrierName = cheap.airline && cheap.airline !== code ? ` (${cheap.airline})` : '';
+                    return `
+                  <a href="${flightBookingUrl(cheap, result.origin, result.destination, d.date)}" target="_blank" rel="noopener noreferrer" class="cm-best-chip" title="${escapeHtml(`Book on ${cheap.airline || code}${carrierName ? '' : ''}`)}">
+                    <strong>${escapeHtml(fmtDow(d.date))} ${escapeHtml(String(fmtNum(d.date)))}</strong>
+                    <span class="cm-best-chip__price">${fmtMoneyInt(cheap.price)}</span>
+                    <span class="airline-badge ${klass}" style="font-size:9px;padding:2px 5px;">${escapeHtml(code)}</span>
+                    ${cheap.goWildBookable ? '<span style="color:#5340c5;font-size:11px;">GoWild</span>' : ''}
+                  </a>`;
+                }).join('');
+                els.bestStrip.hidden = false;
+            }
+
+            let lastResult = null;
+            let listSort = 'price';
+
+            function buildList(result) {
+                lastResult = result;
+                els.listTitle.textContent = `All flights · ${result.origin} → ${result.destination}`;
+                renderListRows();
+                els.listWrap.hidden = false;
+            }
+
+            const PLANE_SVG = '<svg class="plane" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>';
+
+            /**
+             * Compute layover durations between consecutive legs. Falls back to
+             * a single "Layover" pill when departure/arrival timestamps are
+             * missing.
+             */
+            function computeLayovers(legs) {
+                if (!Array.isArray(legs) || legs.length < 2) return [];
+                const out = [];
+                for (let i = 1; i < legs.length; i++) {
+                    const prev = legs[i - 1];
+                    const cur = legs[i];
+                    const arr = prev.arrivalDateTime ? new Date(prev.arrivalDateTime) : null;
+                    const dep = cur.departureDateTime ? new Date(cur.departureDateTime) : null;
+                    let label = '';
+                    if (arr && dep && !Number.isNaN(arr.getTime()) && !Number.isNaN(dep.getTime())) {
+                        let mins = Math.round((dep - arr) / 60000);
+                        if (mins < 0) mins = 0;
+                        const h = Math.floor(mins / 60);
+                        const m = mins % 60;
+                        label = h ? `${h}h ${m}m` : `${m}m`;
+                    }
+                    out.push({ airport: prev.destination, label });
+                }
+                return out;
+            }
+
+            /**
+             * Compute the day-offset of a leg-time relative to the itinerary
+             * start so we can render "+1" / "+2" badges on times that fall on
+             * later calendar days.
+             */
+            function dayOffset(baseIso, isoDateTime) {
+                if (!baseIso || !isoDateTime) return 0;
+                const base = parseISO(baseIso);
+                const d = new Date(isoDateTime);
+                if (Number.isNaN(d.getTime())) return 0;
+                const day = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                const diff = Math.round((day - base) / 86400000);
+                return diff > 0 ? diff : 0;
+            }
+            function nextDayBadgeFor(offset) {
+                if (!offset) return '';
+                const label = offset === 1 ? '+1' : `+${offset}`;
+                return `<span class="flight-card__nextday-inline">${label}</span>`;
+            }
+
+            function buildFlightCard(f, origin, destination, iso) {
+                const isExternal = f.provider && f.provider !== 'frontier';
+                /* Frontier book deep-link is well-known; external offers ship a
+                   booking_url straight from LetsFG (OTA or direct-airline). */
+                const url = (isExternal && f.bookingUrl) ? f.bookingUrl : bookingUrl(origin, destination, iso);
+                const tier = f.goWildBookable
+                    ? `<span class="flight-card__tier flight-card__tier--gw">GoWild</span>`
+                    : (isExternal
+                        ? `<span class="flight-card__tier flight-card__tier--std" title="Sourced via ${escapeHtml(f.source || 'LetsFG')}">${escapeHtml(f.source ? f.source.replace(/_/g, ' ') : 'External')}</span>`
+                        : `<span class="flight-card__tier flight-card__tier--std">Standard</span>`);
+
+                /* All three fare tiers when Frontier exposes them */
+                const fareChips = [];
+                if (Number.isFinite(Number(f.goWildFare))) fareChips.push(`GoWild $${Number(f.goWildFare).toFixed(2)}`);
+                if (Number.isFinite(Number(f.discountDenFare))) fareChips.push(`DiscountDen $${Number(f.discountDenFare).toFixed(2)}`);
+                if (Number.isFinite(Number(f.standardFare))) fareChips.push(`Standard $${Number(f.standardFare).toFixed(2)}`);
+                const seats = [];
+                if (f.goWildSeatsRemaining != null && Number.isFinite(Number(f.goWildSeatsRemaining))) {
+                    seats.push(`${f.goWildSeatsRemaining} GoWild seats left`);
+                }
+                if (f.standardSeatsRemaining != null && Number.isFinite(Number(f.standardSeatsRemaining))) {
+                    seats.push(`${f.standardSeatsRemaining} Standard seats left`);
+                }
+
+                /**
+                 * Build the inline route visualization:
+                 *   [XNA]──✈──[DEN(arr/dep + layover)]──✈──[SFO]
+                 *
+                 * Each unique airport gets one box. Intermediate airports show
+                 * both arrival and departure times plus the layover pill.
+                 */
+                const legs = Array.isArray(f.legs) && f.legs.length
+                    ? f.legs
+                    : [{
+                        origin, destination,
+                        departureTime: f.departureTime, arrivalTime: f.arrivalTime,
+                        departureDateTime: f.departureDateTime, arrivalDateTime: f.arrivalDateTime,
+                        duration: f.duration,
+                        flightNumber: f.flightNumber, carrier: f.carrier,
+                    }];
+                const layovers = computeLayovers(legs);
+
+                const parts = [];
+
+                /* Origin airport box (first leg departure) */
+                const origDep = legs[0].departureTime || f.departureTime || '';
+                const origOff = dayOffset(iso, legs[0].departureDateTime);
+                parts.push(`<div class="flight-card__airport">
+                    <div class="iata">${escapeHtml(legs[0].origin || origin)}</div>
+                    <div class="time time--dep">${escapeHtml(origDep)}${nextDayBadgeFor(origOff)}</div>
+                </div>`);
+
+                for (let i = 0; i < legs.length; i++) {
+                    const leg = legs[i];
+                    const fno = leg.flightNumber ? `${leg.carrier || 'F9'} ${leg.flightNumber}` : '';
+                    parts.push(`<div class="flight-card__segment">
+                        <div class="line"><div class="l"></div>${PLANE_SVG}<div class="l"></div></div>
+                        <div class="seg-meta">
+                            <span>${escapeHtml(leg.duration || '')}</span>
+                            ${fno ? `<span class="fno">${escapeHtml(fno)}</span>` : ''}
+                        </div>
+                    </div>`);
+
+                    /* Intermediate stop airport box (arrival + next-leg departure + layover) */
+                    if (i < legs.length - 1) {
+                        const next = legs[i + 1];
+                        const arrOff = dayOffset(iso, leg.arrivalDateTime);
+                        const depOff = dayOffset(iso, next.departureDateTime);
+                        const layLabel = layovers[i] && layovers[i].label ? `${layovers[i].label} layover` : 'layover';
+                        parts.push(`<div class="flight-card__airport">
+                            <div class="iata">${escapeHtml(leg.destination)}</div>
+                            <div class="time time--arr">arr ${escapeHtml(leg.arrivalTime || '')}${nextDayBadgeFor(arrOff)}</div>
+                            <div class="time time--dep">dep ${escapeHtml(next.departureTime || '')}${nextDayBadgeFor(depOff)}</div>
+                            <div class="layover-pill">${escapeHtml(layLabel)}</div>
+                        </div>`);
+                    } else {
+                        /* Final destination box */
+                        const arrOff = dayOffset(iso, leg.arrivalDateTime);
+                        parts.push(`<div class="flight-card__airport">
+                            <div class="iata">${escapeHtml(leg.destination || destination)}</div>
+                            <div class="time time--arr">${escapeHtml(leg.arrivalTime || '')}${nextDayBadgeFor(arrOff)}</div>
+                        </div>`);
+                    }
+                }
+
+                /* Totals shown at the very left of the route strip (airline badge,
+                   source pill, total duration, stops). */
+                const totalDur = f.duration || '';
+                const stopsBadge = f.stops === 0
+                    ? `<span class="flight-card__total-stops nonstop">Nonstop</span>`
+                    : `<span class="flight-card__total-stops">${escapeHtml(f.stops + ' stop' + (f.stops === 1 ? '' : 's'))}</span>`;
+
+                const showDetails = fareChips.length > 1 || seats.length;
+
+                const badge = airlineBadgeHtml(f);
+                const externalSource = isExternal && f.source
+                    ? `<span class="source-pill" title="${escapeHtml(f.currencyRaw ? `Original: ${f.priceRaw} ${f.currencyRaw}` : '')}">via ${escapeHtml(f.source.replace(/_/g, ' '))}</span>`
+                    : '';
+
+                return `<div class="flight-card${f.goWildBookable ? ' flight-card--gowild' : ''}${isExternal ? ' flight-card--external' : ''}">
+                    <div class="flight-card__row">
+                        <div class="flight-card__route">
+                            <div class="flight-card__total" style="display:flex;flex-direction:column;align-items:flex-start;gap:4px;">
+                                ${badge}
+                                ${externalSource}
+                                <div class="flight-card__total-dur">${escapeHtml(totalDur)}</div>
+                                ${stopsBadge}
+                            </div>
+                            ${parts.join('')}
+                        </div>
+                        <div class="flight-card__pricebox">
+                            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;">
+                                <div class="flight-card__price">${fmtMoney(f.price)}</div>
+                                ${tier}
+                            </div>
+                            <a class="flight-card__book" target="_blank" rel="noopener noreferrer" href="${url}">Book</a>
+                        </div>
+                    </div>
+                    ${showDetails ? `<details class="flight-card__details">
+                        <summary>Show all fares & seat availability</summary>
+                        ${fareChips.length ? `<div class="flight-card__fares">${fareChips.map(c => `<span>${escapeHtml(c)}</span>`).join('')}</div>` : ''}
+                        ${seats.length ? `<div class="flight-card__fares">${seats.map(c => `<span>${escapeHtml(c)}</span>`).join('')}</div>` : ''}
+                    </details>` : ''}
+                </div>`;
+            }
+
+            function renderListRows() {
+                if (!lastResult) return;
+                const o = lastResult.origin, d = lastResult.destination;
+
+                /* Filter by GoWild if requested */
+                const daysWithFlights = lastResult.days
+                    .map(day => {
+                        const flights = (day.flights || (day.cheapest ? [day.cheapest] : []))
+                            .filter(f => listSort !== 'gowild' || f.goWildBookable);
+                        return { ...day, flights };
+                    })
+                    .filter(day => day.flights.length > 0);
+
+                if (!daysWithFlights.length) {
+                    els.rows.innerHTML = `<div class="cm-empty">No matching flights in this window.</div>`;
+                    return;
+                }
+
+                /* "All flights (flat)" = one card per itinerary across the whole window, cheapest-first */
+                if (listSort === 'all-flat') {
+                    const flat = [];
+                    for (const day of daysWithFlights) {
+                        for (const f of day.flights) flat.push({ day, f });
+                    }
+                    flat.sort((a, b) => Number(a.f.price) - Number(b.f.price));
+                    els.rows.innerHTML = flat.map(({ day, f }) => `
+                        <div class="cm-day-group" style="padding-bottom:6px;">
+                            <div class="cm-day-group__head" style="padding-bottom:4px;">
+                                <span class="cm-day-group__date">${escapeHtml(fmtLong(day.date))}</span>
+                                <span class="cm-day-group__meta">${day.flights.length} itinerary${day.flights.length === 1 ? '' : 'ies'} this day</span>
+                            </div>
+                            ${buildFlightCard(f, o, d, day.date)}
+                        </div>`).join('');
+                    return;
+                }
+
+                /* Sort the day groups */
+                const sorted = daysWithFlights.slice().sort((a, b) => {
+                    if (listSort === 'date') return a.date.localeCompare(b.date);
+                    return Number(a.flights[0].price) - Number(b.flights[0].price);
+                });
+
+                els.rows.innerHTML = sorted.map(day => {
+                    const cards = day.flights
+                        .slice()
+                        .sort((a, b) => Number(a.price) - Number(b.price))
+                        .map(f => buildFlightCard(f, o, d, day.date))
+                        .join('');
+                    const meta = `${day.flights.length} itinerary${day.flights.length === 1 ? '' : 'ies'} · cheapest ${fmtMoney(day.flights[0].price)}${day.flights[0].goWildBookable ? ' GoWild' : ''}`;
+                    return `<div class="cm-day-group">
+                        <div class="cm-day-group__head">
+                            <span class="cm-day-group__date">${escapeHtml(fmtLong(day.date))}</span>
+                            <span class="cm-day-group__meta">${meta}</span>
+                        </div>
+                        ${cards}
+                    </div>`;
+                }).join('');
+            }
+
+            els.listToggle.querySelectorAll('button').forEach(b => {
+                b.addEventListener('click', () => {
+                    els.listToggle.querySelectorAll('button').forEach(x => x.classList.remove('is-active'));
+                    b.classList.add('is-active');
+                    listSort = b.getAttribute('data-sort');
+                    renderListRows();
+                });
+            });
+
+            async function refreshSingleDay(iso, o, d) {
+                els.error.hidden = true;
+                try {
+                    const url = `${API_BASE}/api/cheapest-month?origin=${o}&destination=${d}&startDate=${iso}&endDate=${iso}&force=1`;
+                    const r = await fetch(url);
+                    const result = await r.json();
+                    if (!r.ok) throw new Error(result.error || `Server ${r.status}`);
+                    const updated = result.days[0];
+                    if (!updated || !lastResult) return;
+                    /* patch lastResult in place so the calendar + list re-render with the new data */
+                    const i = lastResult.days.findIndex(x => x.date === iso);
+                    if (i >= 0) {
+                        lastResult.days[i] = updated;
+                        recomputeStats(lastResult);
+                        buildCalendarGrid(lastResult);
+                        buildSummary(lastResult);
+                        buildBestStrip(lastResult);
+                        renderListRows();
+                    }
+                } catch (err) {
+                    els.error.hidden = false;
+                    els.error.innerHTML = `Failed to refresh ${escapeHtml(iso)}: ${escapeHtml(err.message || String(err))}`;
+                }
+            }
+
+            let activeStream = null;
+            let activeMultiStream = null;
+            function setBusy(busy) {
+                els.go.disabled = busy;
+                els.refresh.disabled = busy;
+                els.cancel.disabled = !busy;
+                els.go.innerHTML = busy
+                    ? '<span>Scanning…</span> <i class="ph ph-spinner ph-spin" aria-hidden="true"></i>'
+                    : '<span>Find cheapest days</span> <i class="ph-bold ph-magnifying-glass" aria-hidden="true"></i>';
+            }
+
+            els.cancel.addEventListener('click', () => {
+                if (activeStream) { activeStream.close(); activeStream = null; }
+                if (activeMultiStream) { activeMultiStream.close(); activeMultiStream = null; }
+                setBusy(false);
+                hideProgress();
+                hideMultiProgress();
+                els.error.hidden = false;
+                els.error.textContent = 'Scan cancelled. Cached results so far are still in your library.';
+            });
+
+            els.multiCancel.addEventListener('click', () => {
+                if (activeMultiStream) { activeMultiStream.close(); activeMultiStream = null; }
+                hideMultiProgress();
+            });
+
+            /**
+             * Merge a new flight set (typically from LetsFG) into a given day in
+             * lastResult.days, deduping by (carrier, flight numbers, departure
+             * datetime). Frontier rows always win ties because the deeplink and
+             * fare data are more reliable for booking GoWild!.
+             */
+            function mergeDayFlights(iso, newFlights) {
+                if (!lastResult || !Array.isArray(newFlights) || !newFlights.length) return;
+                const i = lastResult.days.findIndex(d => d.date === iso);
+                if (i < 0) return;
+                const day = lastResult.days[i];
+                /* `_allFlights` is the unfiltered source of truth (Frontier +
+                   multi-airline). `flights` is the user-visible subset after
+                   `applyCarrierFilter()` runs. */
+                const existing = Array.isArray(day._allFlights) && day._allFlights.length
+                    ? day._allFlights.slice()
+                    : (Array.isArray(day.flights) ? day.flights.slice() : (day.cheapest ? [day.cheapest] : []));
+                const seen = new Map();
+                for (const f of existing) {
+                    const key = `${airlineCodeOf(f)}|${(f.flightNumbers || []).join('-')}|${f.departureDateTime || f.departureTime || ''}`;
+                    seen.set(key, f);
+                }
+                for (const f of newFlights) {
+                    const key = `${airlineCodeOf(f)}|${(f.flightNumbers || []).join('-')}|${f.departureDateTime || f.departureTime || ''}`;
+                    const prior = seen.get(key);
+                    if (!prior) { seen.set(key, f); continue; }
+                    /* Frontier-provided row beats an external duplicate. */
+                    if (prior.provider === 'frontier' || (!prior.provider && f.provider)) continue;
+                    /* Otherwise keep whichever is cheaper. */
+                    if (Number(f.price) < Number(prior.price)) seen.set(key, f);
+                }
+                const merged = Array.from(seen.values())
+                    .filter(f => Number.isFinite(Number(f.price)) && Number(f.price) > 0)
+                    .sort((a, b) => Number(a.price) - Number(b.price));
+                day._allFlights = merged;
+                /* Re-derive visible set immediately so callers that don't go
+                   through applyCarrierFilter still see consistent state. */
+                const allowed = selectedCarriers;
+                const visible = merged.filter(f => allowed.has(airlineCodeOf(f)));
+                day.flights = visible;
+                day.flightCount = visible.length;
+                day.cheapest = visible[0] || null;
+                if (visible.length) {
+                    delete day.reason;
+                    delete day.reasonDetail;
+                }
+            }
+
+            /**
+             * After the Frontier scan resolves, fire off a separate streaming
+             * scan via /api/compare-airlines (LetsFG-backed). Results land in
+             * lastResult.days[i].flights and trigger a re-render of the list
+             * and a calendar refresh for the cheapest-day swap when applicable.
+             */
+            function startMultiAirlineScan(origin, dest, startIso, endIso, force, carriers) {
+                if (activeMultiStream) { try { activeMultiStream.close(); } catch { /* ignore */ } activeMultiStream = null; }
+                const days = rangeLengthDays(startIso, endIso);
+                const qs = new URLSearchParams({
+                    origin, destination: dest,
+                    startDate: startIso, endDate: endIso,
+                    stream: '1',
+                    mode: 'fast',
+                });
+                if (force) qs.set('force', '1');
+                /* When the user has unchecked some carriers we ask the server
+                   to filter results before sending them down so the wire and
+                   the merge stay tight. F9 is always allowed through the
+                   filter so the Frontier-direct row from /api/cheapest-month
+                   coexists with the LetsFG Frontier alternatives. */
+                if (Array.isArray(carriers) && carriers.length && carriers.length < CARRIERS.length) {
+                    qs.set('airlines', carriers.join(','));
+                }
+                const url = `${API_BASE}/api/compare-airlines?${qs.toString()}`;
+                if (typeof EventSource === 'undefined') {
+                    els.error.hidden = false;
+                    els.error.innerHTML = 'Your browser does not support EventSource — multi-airline streaming unavailable.';
+                    return;
+                }
+                showMultiProgress(origin, dest, days, startIso, endIso);
+
+                let cheapestSoFarUsd = null;
+                let totalOffers = 0;
+                let done = 0;
+
+                const es = new EventSource(url);
+                activeMultiStream = es;
+                es.addEventListener('start', () => {});
+                es.addEventListener('day', e => {
+                    let data; try { data = JSON.parse(e.data); } catch { return; }
+                    done = data.done || done;
+                    totalOffers += (data.flights || []).length;
+                    if (Array.isArray(data.flights) && data.flights.length) {
+                        const minPrice = data.flights.reduce((m, f) => Math.min(m, Number(f.price) || Infinity), Infinity);
+                        if (Number.isFinite(minPrice) && (cheapestSoFarUsd == null || minPrice < cheapestSoFarUsd)) {
+                            cheapestSoFarUsd = minPrice;
+                        }
+                        mergeDayFlights(data.date, data.flights);
+                        /* Multi-airline offers are first-class citizens now: the
+                           calendar heatmap, top-day stats, and best-day strip
+                           all re-render against the merged set, not just
+                           Frontier. */
+                        recomputeStats(lastResult);
+                        buildCalendarGrid(lastResult);
+                        buildSummary(lastResult);
+                        buildBestStrip(lastResult);
+                        renderListRows();
+                    }
+                    updateMultiProgress({
+                        done,
+                        total: data.total,
+                        date: data.date,
+                        source: data.source,
+                        flightCount: (data.flights || []).length,
+                        cheapestSoFarUsd,
+                        elapsedMs: data.elapsedMs,
+                    });
+                });
+                es.addEventListener('done', () => {
+                    activeMultiStream = null; es.close();
+                    els.multiProgressTitle.textContent = `Done — added ${totalOffers} other-airline offers across ${done} days`;
+                    setTimeout(hideMultiProgress, 4000);
+                });
+                es.addEventListener('error', e => {
+                    let msg = 'Other-airlines stream interrupted';
+                    try { msg = JSON.parse(e.data).message || msg; } catch { /* ignore */ }
+                    activeMultiStream = null; es.close();
+                    els.multiProgressTitle.textContent = msg;
+                    setTimeout(hideMultiProgress, 6000);
+                });
+            }
+
+            function rangeLengthDays(startIso, endIso) {
+                if (!startIso || !endIso) return 0;
+                const a = parseISO(startIso), b = parseISO(endIso);
+                return Math.round((b - a) / 86400000) + 1;
+            }
+
+            async function runScan({ force = false } = {}) {
+                const origin = cleanIata(els.origin.value);
+                const dest = cleanIata(els.dest.value);
+                if (origin.length !== 3 || dest.length !== 3) {
+                    els.error.hidden = false; els.error.textContent = 'Enter 3-letter IATA codes for origin and destination.';
+                    return;
+                }
+                if (origin === dest) {
+                    els.error.hidden = false; els.error.textContent = 'Origin and destination must differ.';
+                    return;
+                }
+                const startIso = els.startDate.value;
+                const endIso = els.endDate.value;
+                if (!startIso || !endIso) {
+                    els.error.hidden = false; els.error.textContent = 'Pick a start AND end date for the search window.';
+                    return;
+                }
+                if (startIso > endIso) {
+                    els.error.hidden = false; els.error.textContent = 'Start date must be on or before end date.';
+                    return;
+                }
+                const days = rangeLengthDays(startIso, endIso);
+                if (days > 60) {
+                    els.error.hidden = false; els.error.textContent = 'Pick a range of 60 days or fewer (live scrapes are slow).';
+                    return;
+                }
+
+                /* Carrier selection drives which backends we hit. F9 → run the
+                   fast Frontier scrape; any non-F9 → run the LetsFG sweep. */
+                const carriers = getSelectedCarriers();
+                if (!carriers.length) {
+                    els.error.hidden = false; els.error.textContent = 'Pick at least one airline (use "All" to select everything).';
+                    return;
+                }
+                const wantsFrontier = carriers.includes('F9');
+                const wantsOthers = carriers.some(c => c !== 'F9');
+
+                els.origin.value = origin;
+                els.dest.value = dest;
+                persistInputs();
+                clearState();
+
+                const gw = els.gowild.checked;
+
+                setBusy(true);
+
+                if (!wantsFrontier) {
+                    /* User unchecked Frontier — synthesize an empty result so
+                       the calendar, summary, and list render with placeholders,
+                       then run the multi-airline scan to populate everything. */
+                    const empty = buildEmptyResult(origin, dest, startIso, endIso);
+                    renderResult(empty);
+                    setBusy(false);
+                    if (wantsOthers) startMultiAirlineScan(origin, dest, startIso, endIso, force, carriers);
+                    return;
+                }
+
+                showProgress(origin, dest, days, startIso, endIso);
+
+                /**
+                 * Use SSE so the user sees the cheapest day climb down in real
+                 * time while the live scrapes resolve. Falls back to JSON if
+                 * EventSource is missing or the stream errors before completing.
+                 */
+                const qsParams = {
+                    origin, destination: dest,
+                    startDate: startIso, endDate: endIso,
+                    goWildOnly: gw ? '1' : '0',
+                    stream: '1',
+                };
+                /* Frontier-month scrapes hit booking.flyfrontier.com sequentially per worker.
+                   When LetsFG isn't also running locally, crank parallelism up so the SSE
+                   month sweep finishes noticeably faster on wide date windows. */
+                if (!wantsOthers) qsParams.concurrency = '6';
+                if (force) qsParams.force = '1';
+                const qs = new URLSearchParams(qsParams).toString();
+                const url = `${API_BASE}/api/cheapest-month?${qs}`;
+
+                if (typeof EventSource === 'undefined') return runScanFallback(url.replace('&stream=1', ''));
+
+                const es = new EventSource(url);
+                activeStream = es;
+                let cheapestSoFar = null;
+
+                es.addEventListener('start', () => {});
+                es.addEventListener('progress', e => {
+                    const data = JSON.parse(e.data);
+                    if (data.price != null && (cheapestSoFar == null || data.price < cheapestSoFar)) {
+                        cheapestSoFar = data.price;
+                    }
+                    updateProgress({ ...data, cheapestSoFar });
+                });
+                es.addEventListener('done', e => {
+                    const result = JSON.parse(e.data);
+                    activeStream = null; es.close();
+                    setBusy(false);
+                    hideProgress();
+                    renderResult(result);
+                    if (wantsOthers) startMultiAirlineScan(origin, dest, startIso, endIso, force, carriers);
+                });
+                es.addEventListener('error', e => {
+                    let msg = 'Stream connection failed';
+                    try { msg = JSON.parse(e.data).message || msg; } catch { /* ignore */ }
+                    activeStream = null; es.close();
+                    setBusy(false);
+                    hideProgress();
+                    runScanFallback(url.replace('&stream=1', ''), msg);
+                });
+            }
+
+            /**
+             * When the user excludes Frontier we still need a `lastResult`
+             * skeleton so the calendar/list/best-day code paths have day rows
+             * to merge LetsFG flights into. The skeleton just has empty days;
+             * `mergeDayFlights` later fills them in.
+             */
+            function buildEmptyResult(origin, destination, startIso, endIso) {
+                const days = [];
+                const [y, m, d] = startIso.split('-').map(Number);
+                const cur = new Date(y, m - 1, d);
+                const [y2, m2, d2] = endIso.split('-').map(Number);
+                const end = new Date(y2, m2 - 1, d2);
+                while (cur <= end) {
+                    const yy = cur.getFullYear();
+                    const mm = String(cur.getMonth() + 1).padStart(2, '0');
+                    const dd = String(cur.getDate()).padStart(2, '0');
+                    days.push({
+                        date: `${yy}-${mm}-${dd}`,
+                        dayOfWeek: cur.toLocaleDateString('en-US', { weekday: 'short' }),
+                        source: 'pending',
+                        flightCount: 0,
+                        flights: [],
+                        cheapest: null,
+                    });
+                    cur.setDate(cur.getDate() + 1);
+                }
+                return {
+                    origin, destination,
+                    window: { startDate: days[0].date, endDate: days[days.length - 1].date, days: days.length },
+                    days,
+                    stats: { totalDays: days.length, daysWithFlights: 0, daysEmpty: days.length, daysErrored: 0, lowest: null, highest: null, average: null, lowestGoWild: null },
+                    cheapestDate: null,
+                };
+            }
+
+            async function runScanFallback(url, priorErr) {
+                if (priorErr) console.warn('SSE failed, falling back to JSON:', priorErr);
+                setBusy(true);
+                const days = rangeLengthDays(els.startDate.value, els.endDate.value) || 30;
+                showProgress(els.origin.value, els.dest.value, days, els.startDate.value, els.endDate.value);
+                els.progressTitle.textContent = 'Scanning… (no live progress in fallback mode)';
+                try {
+                    const r = await fetch(url);
+                    if (!r.ok) {
+                        const body = await r.json().catch(() => ({}));
+                        throw new Error(body.error || `Server ${r.status}`);
+                    }
+                    const result = await r.json();
+                    renderResult(result);
+                    const carriers = getSelectedCarriers();
+                    const wantsOthers = carriers.some(c => c !== 'F9');
+                    if (wantsOthers) {
+                        startMultiAirlineScan(
+                            cleanIata(els.origin.value),
+                            cleanIata(els.dest.value),
+                            els.startDate.value,
+                            els.endDate.value,
+                            /\bforce=1\b/.test(url),
+                            carriers
+                        );
+                    }
+                } catch (err) {
+                    els.error.hidden = false;
+                    els.error.innerHTML = `<strong>Could not load the month.</strong><br>${escapeHtml(err.message || String(err))}`;
+                } finally {
+                    setBusy(false);
+                    hideProgress();
+                }
+            }
+
+            function renderResult(result) {
+                if (!result || !result.days || !result.days.length) {
+                    els.empty.hidden = false;
+                    els.empty.innerHTML = 'No days scanned — try another route or date offset.';
+                    return;
+                }
+                lastResult = result;
+                /* Seed `_allFlights` for every day so the carrier filter has
+                   the full set to work from when a pill is toggled later. */
+                for (const day of result.days) {
+                    if (!Array.isArray(day._allFlights)) {
+                        day._allFlights = Array.isArray(day.flights) ? day.flights.slice() : (day.cheapest ? [day.cheapest] : []);
+                    }
+                }
+                applyCarrierFilter(result);
+                recomputeStats(result);
+                buildSummary(result);
+                buildBestStrip(result);
+                buildCalendarGrid(result);
+                buildList(result);
+                if (result.stats.daysWithFlights === 0) {
+                    els.empty.hidden = false;
+                    const sel = getSelectedCarriers().join(', ');
+                    els.empty.innerHTML = `<strong>No flights found</strong> for ${escapeHtml(result.origin)} → ${escapeHtml(result.destination)} in this window on ${escapeHtml(sel || 'the selected carriers')}. Try widening the carrier list or shifting the dates.`;
+                } else {
+                    els.empty.hidden = true;
+                }
+            }
+
+            els.go.addEventListener('click', () => runScan());
+            els.refresh.addEventListener('click', () => runScan({ force: true }));
+            [els.origin, els.dest].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') runScan(); }));
+
+            /* mobile drawer */
+            (function () {
+                function openDrawer() {
+                    const drawer = document.getElementById('mobile-drawer');
+                    const overlay = document.getElementById('mobile-drawer-overlay');
+                    const btn = document.querySelector('.mobile-menu-btn');
+                    if (!drawer || !overlay) return;
+                    drawer.classList.add('is-open'); overlay.classList.add('is-visible');
+                    drawer.setAttribute('aria-hidden', 'false'); overlay.setAttribute('aria-hidden', 'false');
+                    document.body.classList.add('menu-open');
+                    if (btn) btn.setAttribute('aria-expanded', 'true');
+                }
+                function closeDrawer() {
+                    const drawer = document.getElementById('mobile-drawer');
+                    const overlay = document.getElementById('mobile-drawer-overlay');
+                    const btn = document.querySelector('.mobile-menu-btn');
+                    if (!drawer || !overlay) return;
+                    drawer.classList.remove('is-open'); overlay.classList.remove('is-visible');
+                    drawer.setAttribute('aria-hidden', 'true'); overlay.setAttribute('aria-hidden', 'true');
+                    document.body.classList.remove('menu-open');
+                    if (btn) btn.setAttribute('aria-expanded', 'false');
+                }
+                document.querySelector('.mobile-menu-btn')?.addEventListener('click', () => {
+                    const open = document.querySelector('.mobile-menu-btn').getAttribute('aria-expanded') === 'true';
+                    open ? closeDrawer() : openDrawer();
+                });
+                document.getElementById('mobile-drawer-close')?.addEventListener('click', closeDrawer);
+                document.getElementById('mobile-drawer-overlay')?.addEventListener('click', closeDrawer);
+                document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+            })();
+
+            buildCarrierPicker();
+            loadCarrierSelection();
+            paintCarrierPicker();
+            loadDefaults();
+            loadAirportsList();
+        })();
+    </script>
+</body>
+</html>
+
+

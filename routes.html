@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Frontier nonstop routes from each hub — interactive map.">
+    <meta name="theme-color" content="#FAF9F5">
+    <title>Routes — GoWilder</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="stylesheet" href="routes.css">
+</head>
+<body>
+    <nav class="navbar glass-nav">
+        <div class="nav-container">
+            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
+                <i class="ph-fill ph-airplane-tilt brand-icon" aria-hidden="true"></i>
+                <h1>GoWilder</h1>
+            </a>
+
+            <div class="nav-links desktop-only">
+                <a href="index.html" class="nav-item">Home</a>
+                <a href="cheapest.html" class="nav-item"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Cheapest Month</a>
+                <a href="routes.html" class="nav-item active"><i class="ph ph-map-trifold" aria-hidden="true"></i> Routes</a>
+                <a href="day-trips.html" class="nav-item"><i class="ph ph-sun" aria-hidden="true"></i> Day Trips</a>
+                <a href="gowild.html" class="nav-item"><i class="ph-fill ph-lightning" aria-hidden="true"></i> GoWild Library</a>
+                <a href="skiplag.html" class="nav-item"><i class="ph ph-detective" aria-hidden="true"></i> Skiplag</a>
+                <a href="stay-the-night.html" class="nav-item"><i class="ph ph-moon-stars" aria-hidden="true"></i> Stay the Night</a>
+                <a href="index.html?view=planner" class="nav-item ai-feature"><i class="ph ph-sparkle" aria-hidden="true"></i> Trip Planner <span class="badge">AI</span></a>
+            </div>
+
+            <div class="nav-user desktop-only">
+                <a href="profile.html" class="user-profile-btn">
+                    <div class="avatar">B</div>
+                    <span>Blake Young</span>
+                    <i class="ph ph-caret-down" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <button type="button" class="mobile-menu-btn mobile-only" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-drawer">
+                <i class="ph ph-list" aria-hidden="true"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="mobile-drawer-overlay" id="mobile-drawer-overlay" aria-hidden="true"></div>
+    <aside class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+        <div class="mobile-drawer__header">
+            <span class="mobile-drawer__title">Menu</span>
+            <button type="button" class="mobile-drawer__close" id="mobile-drawer-close" aria-label="Close menu">
+                <i class="ph ph-x" aria-hidden="true"></i>
+            </button>
+        </div>
+        <nav class="mobile-drawer__nav" aria-label="Primary">
+            <a href="index.html" class="mobile-drawer__link">Home</a>
+            <a href="cheapest.html" class="mobile-drawer__link"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Cheapest Month</a>
+            <a href="routes.html" class="mobile-drawer__link mobile-drawer__link--active"><i class="ph ph-map-trifold" aria-hidden="true"></i> Routes</a>
+            <a href="day-trips.html" class="mobile-drawer__link"><i class="ph ph-sun" aria-hidden="true"></i> Day Trips</a>
+            <a href="gowild.html" class="mobile-drawer__link"><i class="ph-fill ph-lightning" aria-hidden="true"></i> GoWild Library</a>
+            <a href="skiplag.html" class="mobile-drawer__link"><i class="ph ph-detective" aria-hidden="true"></i> Skiplag</a>
+            <a href="stay-the-night.html" class="mobile-drawer__link"><i class="ph ph-moon-stars" aria-hidden="true"></i> Stay the Night</a>
+            <a href="index.html?view=planner" class="mobile-drawer__link"><i class="ph ph-sparkle" aria-hidden="true"></i> Trip Planner <span class="badge-inline">AI</span></a>
+            <a href="profile.html" class="mobile-drawer__link">Profile</a>
+            <a href="profile.html#notifications" class="mobile-drawer__link">Notifications</a>
+        </nav>
+        <button type="button" class="mobile-drawer__signout" onclick="window.location.href='index.html'">Sign out</button>
+    </aside>
+
+    <main class="routes-main">
+        <header class="routes-toolbar glass-panel">
+            <label>
+                Frontier hub (IATA)
+                <input type="text" id="route-origin-input" list="frontier-airport-list" maxlength="4" autocomplete="off" spellcheck="false" placeholder="e.g. DEN, ATL, BNA">
+            </label>
+            <datalist id="frontier-airport-list"></datalist>
+            <div class="routes-toolbar-actions">
+                <button type="button" class="btn-route-primary" id="route-load-btn">Show routes</button>
+            </div>
+        </header>
+
+        <div id="routes-error" class="routes-error" role="alert" hidden></div>
+
+        <div class="routes-layout">
+            <div class="routes-map-column">
+                <div class="routes-map-card">
+                    <div id="route-map" role="application" aria-label="Frontier route map"></div>
+                    <div class="routes-footer">
+                        <div class="routes-footer-row">
+                            <div>
+                                <h2 class="routes-footer-title" id="routes-footer-title">Loading…</h2>
+                                <p class="routes-footer-meta" id="routes-footer-meta"></p>
+                                <div class="routes-legend" id="routes-legend" hidden>
+                                    <span><span class="routes-dot" style="background:#DC2626;"></span> Selected hub</span>
+                                    <span><span class="routes-dot" style="background:#2E7D32;"></span> Nonstop from hub</span>
+                                    <span><span class="routes-dot" style="background:#C96342;"></span> Flies to hub only</span>
+                                </div>
+                            </div>
+                            <button type="button" class="routes-footer-clear" id="routes-clear-btn" title="Reset map to Denver (DEN)">✕ Clear</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <aside class="routes-side glass-panel" aria-label="Nonstop destinations for selected hub">
+                <div class="routes-side-header">
+                    <label class="routes-side-search-label">
+                        <span class="sr-only">Filter airports</span>
+                        <input type="search" id="routes-list-filter" class="routes-side-search" autocomplete="off" placeholder="Filter by city or code…" enterkeyhint="search">
+                    </label>
+                    <fieldset class="routes-layer-toggles">
+                        <legend class="routes-layer-legend">Map layers</legend>
+                        <label class="routes-layer-chip">
+                            <input type="checkbox" id="toggle-layer-out" checked>
+                            <span>Outbound</span>
+                        </label>
+                        <label class="routes-layer-chip">
+                            <input type="checkbox" id="toggle-layer-in" checked>
+                            <span>To hub only</span>
+                        </label>
+                    </fieldset>
+                </div>
+                <div class="routes-side-scroll">
+                    <section class="routes-side-section" aria-labelledby="routes-side-out-heading">
+                        <h3 id="routes-side-out-heading" class="routes-side-heading">
+                            Nonstop from hub <span class="routes-side-count" id="routes-count-out">0</span>
+                        </h3>
+                        <ul class="routes-airport-list" id="routes-list-out"></ul>
+                    </section>
+                    <section class="routes-side-section" aria-labelledby="routes-side-in-heading">
+                        <h3 id="routes-side-in-heading" class="routes-side-heading">
+                            Flies to hub only <span class="routes-side-count" id="routes-count-in">0</span>
+                        </h3>
+                        <p class="routes-side-hint" id="routes-in-hint">Cities with Frontier nonstop to this hub where the hub does not show a return nonstop in our data.</p>
+                        <ul class="routes-airport-list" id="routes-list-in"></ul>
+                    </section>
+                </div>
+            </aside>
+        </div>
+    </main>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script src="routes-map.js"></script>
+</body>
+</html>
+
+

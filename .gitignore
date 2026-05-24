@@ -1,0 +1,7 @@
+node_modules/
+data/gowild.sqlite
+data/gowild.sqlite-wal
+data/gowild.sqlite-shm
+server.log
+.DS_Store
+*.log

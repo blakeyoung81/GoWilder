@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Find cheaper flights by booking to a further destination that connects through your target city. Skiplag finder for Frontier GoWild.">
+    <meta name="theme-color" content="#FAF9F5">
+    <title>Skiplag Finder — GoWilder</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <link rel="stylesheet" href="styles.css">
+
+    <style>
+        /* ── Skiplag-specific styles ── */
+        .skiplag-shell {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 24px 20px 56px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Hero */
+        .skiplag-hero {
+            text-align: center;
+            padding: 40px 24px 32px;
+            position: relative;
+        }
+        .skiplag-hero::before {
+            content: '';
+            position: absolute;
+            top: -60px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, rgba(2, 245, 160, 0.08) 0%, transparent 70%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .skiplag-hero-icon {
+            font-size: 2.5rem;
+            color: var(--color-primary);
+            filter: drop-shadow(0 0 12px rgba(2, 245, 160, 0.3));
+            margin-bottom: 12px;
+            display: inline-block;
+            position: relative;
+            z-index: 1;
+        }
+        .skiplag-hero h1 {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 2.25rem;
+            font-weight: 700;
+            letter-spacing: -0.03em;
+            background: linear-gradient(135deg, #ffffff 40%, var(--color-primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+        .skiplag-hero p {
+            color: var(--color-text-muted);
+            font-size: 0.95rem;
+            max-width: 560px;
+            margin: 0 auto;
+            line-height: 1.65;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Search form card */
+        .skiplag-search-card {
+            background: var(--panel-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            padding: 24px;
+        }
+        .skiplag-form {
+            display: flex;
+            gap: 14px;
+            align-items: flex-end;
+            flex-wrap: wrap;
+        }
+        .skiplag-field {
+            flex: 1;
+            min-width: 120px;
+        }
+        .skiplag-field label {
+            display: block;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--color-text-muted);
+            margin-bottom: 6px;
+        }
+        .skiplag-field input {
+            width: 100%;
+            padding: 10px 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border-glass);
+            background: rgba(0, 0, 0, 0.25);
+            color: var(--color-text-main);
+            font: inherit;
+            font-size: 0.95rem;
+            transition: var(--transition-smooth);
+        }
+        .skiplag-field input:focus {
+            outline: none;
+            border-color: var(--color-primary);
+            box-shadow: 0 0 0 3px rgba(2, 245, 160, 0.1);
+        }
+        .skiplag-field input::placeholder {
+            color: rgba(148, 163, 184, 0.5);
+        }
+        .skiplag-field input[type="date"] {
+            cursor: pointer;
+        }
+        .skiplag-field input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.7);
+        }
+        .skiplag-search-btn {
+            padding: 10px 28px;
+            border: none;
+            border-radius: 10px;
+            background: linear-gradient(135deg, var(--color-primary), #06d68f);
+            color: #070b13;
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-weight: 700;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: var(--transition-smooth);
+            white-space: nowrap;
+        }
+        .skiplag-search-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(2, 245, 160, 0.35);
+            filter: brightness(1.05);
+        }
+        .skiplag-search-btn:active {
+            transform: translateY(0);
+        }
+        .skiplag-search-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+            filter: none;
+        }
+        .skiplag-search-btn .spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(7, 11, 19, 0.2);
+            border-top-color: #070b13;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            display: none;
+        }
+        .skiplag-search-btn.loading .spinner { display: inline-block; }
+        .skiplag-search-btn.loading .btn-text { display: none; }
+
+        /* Summary banner */
+        .skiplag-summary {
+            background: var(--panel-glass);
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+            padding: 16px 20px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .skiplag-summary-stat {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.85rem;
+            color: var(--color-text-muted);
+        }
+        .skiplag-summary-stat i {
+            color: var(--color-primary);
+            font-size: 1.1rem;
+        }
+        .skiplag-summary-stat strong {
+            color: var(--color-text-main);
+            font-family: 'Outfit', system-ui, sans-serif;
+        }
+        .summary-divider {
+            width: 1px;
+            height: 24px;
+            background: var(--border-glass);
+        }
+
+        /* Section headers */
+        .skiplag-section-header {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 1.1rem;
+            font-weight: 700;
+            margin: 10px 0 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--color-text-main);
+        }
+        .skiplag-section-header i {
+            color: var(--color-primary);
+        }
+        .section-count {
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--color-text-muted);
+            background: rgba(255,255,255,0.05);
+            padding: 2px 8px;
+            border-radius: 6px;
+        }
+
+        /* Collapsible sections */
+        .skiplag-collapsible {
+            border: 1px solid var(--border-glass);
+            border-radius: 14px;
+            background: var(--panel-glass);
+            overflow: hidden;
+        }
+        .skiplag-collapsible-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.2s ease;
+        }
+        .skiplag-collapsible-header:hover {
+            background: rgba(255,255,255,0.03);
+        }
+        .skiplag-collapsible-header h3 {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .skiplag-collapsible-header .chevron {
+            font-size: 1.2rem;
+            color: var(--color-text-muted);
+            transition: transform 0.3s ease;
+        }
+        .skiplag-collapsible.open .chevron {
+            transform: rotate(180deg);
+        }
+        .skiplag-collapsible-body {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .skiplag-collapsible.open .skiplag-collapsible-body {
+            max-height: 5000px;
+        }
+        .skiplag-collapsible-inner {
+            padding: 0 18px 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Flight result cards */
+        .sl-flight-card {
+            background: rgba(255,255,255,0.02);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 12px;
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            transition: var(--transition-smooth);
+            flex-wrap: wrap;
+        }
+        .sl-flight-card:hover {
+            background: rgba(255,255,255,0.04);
+            border-color: rgba(255,255,255,0.12);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+        }
+        .sl-flight-card.sl-savings-card {
+            border-color: rgba(2, 245, 160, 0.15);
+            box-shadow: 0 2px 10px rgba(2, 245, 160, 0.04);
+        }
+        .sl-flight-card.sl-savings-card:hover {
+            border-color: rgba(2, 245, 160, 0.3);
+            box-shadow: 0 6px 20px rgba(2, 245, 160, 0.1);
+        }
+
+        .sl-card-price {
+            min-width: 70px;
+            text-align: right;
+        }
+        .sl-card-price .price-val {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--color-primary);
+            letter-spacing: -0.02em;
+            line-height: 1.1;
+        }
+        .sl-card-price .price-lbl {
+            font-size: 0.6rem;
+            color: var(--color-text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .sl-card-times {
+            flex: 1;
+            min-width: 140px;
+        }
+        .sl-card-times .times {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+        }
+        .sl-card-times .route-label {
+            font-size: 0.78rem;
+            color: var(--color-text-muted);
+            margin-top: 2px;
+        }
+
+        .sl-card-meta {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+            min-width: 100px;
+        }
+        .sl-card-meta .duration-text {
+            font-size: 0.8rem;
+            color: var(--color-text-muted);
+        }
+
+        /* Route path visualization */
+        .sl-route-path {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            flex-wrap: wrap;
+        }
+        .sl-route-node {
+            padding: 2px 7px;
+            border-radius: 5px;
+            background: rgba(255,255,255,0.06);
+            color: var(--color-text-main);
+            font-family: 'Outfit', system-ui, sans-serif;
+            letter-spacing: 0.03em;
+        }
+        .sl-route-node.sl-getoff {
+            background: rgba(2, 245, 160, 0.12);
+            color: var(--color-primary);
+            border: 1px solid rgba(2, 245, 160, 0.25);
+        }
+        .sl-route-node.sl-skip {
+            background: rgba(239, 68, 68, 0.08);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            text-decoration: line-through;
+            opacity: 0.7;
+        }
+        .sl-route-arrow {
+            color: var(--color-text-muted);
+            font-size: 0.7rem;
+        }
+
+        /* Savings badge */
+        .sl-savings-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(16, 185, 129, 0.12);
+            color: var(--color-success);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            padding: 3px 9px;
+            border-radius: 8px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            font-family: 'Outfit', system-ui, sans-serif;
+            white-space: nowrap;
+        }
+        .sl-savings-badge i {
+            font-size: 0.85rem;
+        }
+
+        .sl-no-savings-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(245, 158, 11, 0.08);
+            color: var(--color-warning);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            padding: 3px 9px;
+            border-radius: 8px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        /* Warning box */
+        .skiplag-warning {
+            background: rgba(245, 158, 11, 0.05);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            border-radius: 14px;
+            padding: 20px 22px;
+            margin-top: 8px;
+        }
+        .skiplag-warning-header {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+        .skiplag-warning-header i {
+            font-size: 1.3rem;
+            color: var(--color-warning);
+        }
+        .skiplag-warning-header h3 {
+            font-family: 'Outfit', system-ui, sans-serif;
+            font-size: 1rem;
+            font-weight: 700;
+            color: #fef3c7;
+        }
+        .skiplag-warning ul {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .skiplag-warning li {
+            font-size: 0.85rem;
+            color: #fde68a;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            line-height: 1.5;
+        }
+        .skiplag-warning li::before {
+            content: '•';
+            color: var(--color-warning);
+            font-weight: 700;
+            flex-shrink: 0;
+            margin-top: 1px;
+        }
+
+        /* Loading / empty states */
+        .skiplag-status-box {
+            text-align: center;
+            padding: 40px 24px;
+            color: var(--color-text-muted);
+            animation: fadeIn 0.3s ease-out;
+        }
+        .skiplag-status-box .loader-spinner {
+            margin: 0 auto 16px;
+        }
+        .skiplag-status-box p {
+            font-size: 0.9rem;
+        }
+
+        .skiplag-error-box {
+            background: rgba(239, 68, 68, 0.06);
+            border: 1px solid rgba(239, 68, 68, 0.2);
+            border-radius: 12px;
+            padding: 16px 20px;
+            color: #fca5a5;
+            font-size: 0.85rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .skiplag-error-box i {
+            font-size: 1.3rem;
+            color: var(--color-error);
+            flex-shrink: 0;
+        }
+
+        /* No results */
+        .skiplag-empty {
+            text-align: center;
+            padding: 30px;
+            color: var(--color-text-muted);
+            font-size: 0.9rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 640px) {
+            .skiplag-form {
+                flex-direction: column;
+            }
+            .skiplag-field {
+                min-width: 100%;
+            }
+            .skiplag-search-btn {
+                width: 100%;
+                justify-content: center;
+            }
+            .skiplag-hero h1 {
+                font-size: 1.75rem;
+            }
+            .sl-flight-card {
+                flex-direction: column;
+                align-items: stretch;
+                gap: 10px;
+            }
+            .sl-card-price {
+                text-align: left;
+                display: flex;
+                align-items: baseline;
+                gap: 8px;
+            }
+            .skiplag-summary {
+                flex-direction: column;
+                gap: 8px;
+                align-items: flex-start;
+            }
+            .summary-divider {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar glass-nav">
+        <div class="nav-container">
+            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
+                <i class="ph-fill ph-airplane-tilt brand-icon" aria-hidden="true"></i>
+                <h1>GoWilder</h1>
+            </a>
+
+            <div class="nav-links desktop-only">
+                <a href="index.html" class="nav-item" data-nav="home">Home</a>
+                <a href="cheapest.html" class="nav-item"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Cheapest Month</a>
+                <a href="routes.html" class="nav-item"><i class="ph ph-map-trifold" aria-hidden="true"></i> Routes</a>
+                <a href="day-trips.html" class="nav-item"><i class="ph ph-sun" aria-hidden="true"></i> Day Trips</a>
+                <a href="gowild.html" class="nav-item"><i class="ph-fill ph-lightning" aria-hidden="true"></i> GoWild Library</a>
+                <a href="skiplag.html" class="nav-item active"><i class="ph ph-detective" aria-hidden="true"></i> Skiplag</a>
+                <a href="stay-the-night.html" class="nav-item"><i class="ph ph-moon-stars" aria-hidden="true"></i> Stay the Night</a>
+                <a href="index.html?view=planner" class="nav-item ai-feature" data-nav="planner"><i class="ph ph-sparkle" aria-hidden="true"></i> Trip Planner <span class="badge">AI</span></a>
+            </div>
+
+            <div class="nav-user desktop-only">
+                <a href="profile.html" class="user-profile-btn">
+                    <div class="avatar">B</div>
+                    <span>Blake Young</span>
+                    <i class="ph ph-caret-down" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <button type="button" class="mobile-menu-btn mobile-only" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-drawer">
+                <i class="ph ph-list" aria-hidden="true"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="mobile-drawer-overlay" id="mobile-drawer-overlay" aria-hidden="true"></div>
+    <aside class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+        <div class="mobile-drawer__header">
+            <span class="mobile-drawer__title">Menu</span>
+            <button type="button" class="mobile-drawer__close" id="mobile-drawer-close" aria-label="Close menu">
+                <i class="ph ph-x" aria-hidden="true"></i>
+            </button>
+        </div>
+        <nav class="mobile-drawer__nav" aria-label="Primary">
+            <a href="index.html" class="mobile-drawer__link" data-nav="home">Home</a>
+            <a href="cheapest.html" class="mobile-drawer__link"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Cheapest Month</a>
+            <a href="routes.html" class="mobile-drawer__link"><i class="ph ph-map-trifold" aria-hidden="true"></i> Routes</a>
+            <a href="day-trips.html" class="mobile-drawer__link"><i class="ph ph-sun" aria-hidden="true"></i> Day Trips</a>
+            <a href="gowild.html" class="mobile-drawer__link"><i class="ph-fill ph-lightning" aria-hidden="true"></i> GoWild Library</a>
+            <a href="skiplag.html" class="mobile-drawer__link mobile-drawer__link--active"><i class="ph ph-detective" aria-hidden="true"></i> Skiplag</a>
+            <a href="stay-the-night.html" class="mobile-drawer__link"><i class="ph ph-moon-stars" aria-hidden="true"></i> Stay the Night</a>
+            <a href="index.html?view=planner" class="mobile-drawer__link" data-nav="planner"><i class="ph ph-sparkle" aria-hidden="true"></i> Trip Planner <span class="badge-inline">AI</span></a>
+            <a href="profile.html" class="mobile-drawer__link">Profile</a>
+            <a href="profile.html#notifications" class="mobile-drawer__link">Notifications</a>
+        </nav>
+        <button type="button" class="mobile-drawer__signout" onclick="window.location.href='index.html'">Sign out</button>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="skiplag-shell">
+
+        <!-- Hero -->
+        <div class="skiplag-hero">
+            <i class="ph ph-detective skiplag-hero-icon" aria-hidden="true"></i>
+            <h1>Skiplag Finder</h1>
+            <p>Find cheaper flights by booking to a further destination that connects through your target city. Get off at the connection — skip the last leg.</p>
+        </div>
+
+        <!-- Search Form -->
+        <div class="skiplag-search-card">
+            <form class="skiplag-form" id="skiplag-form" autocomplete="off">
+                <div class="skiplag-field">
+                    <label for="sl-origin">Origin</label>
+                    <input type="text" id="sl-origin" maxlength="3" placeholder="DEN" required>
+                </div>
+                <div class="skiplag-field">
+                    <label for="sl-destination">Get Off At</label>
+                    <input type="text" id="sl-destination" maxlength="3" placeholder="ATL" required>
+                </div>
+                <div class="skiplag-field">
+                    <label for="sl-date">Date</label>
+                    <input type="date" id="sl-date" required>
+                </div>
+                <button type="submit" class="skiplag-search-btn" id="sl-search-btn">
+                    <i class="ph ph-magnifying-glass" aria-hidden="true"></i>
+                    <span class="btn-text">Search</span>
+                    <span class="spinner"></span>
+                </button>
+            </form>
+        </div>
+
+        <!-- Results Area -->
+        <div id="sl-results"></div>
+
+        <!-- Warning box (always visible) -->
+        <div class="skiplag-warning">
+            <div class="skiplag-warning-header">
+                <i class="ph ph-warning" aria-hidden="true"></i>
+                <h3>Skiplag Rules — Read Before You Book</h3>
+            </div>
+            <ul>
+                <li>Only works for <strong>one-way tickets</strong> — you can't skip a leg on a round trip without the airline canceling your return.</li>
+                <li><strong>Don't check bags.</strong> Your luggage will be sent to the ticketed destination, not where you get off.</li>
+                <li>Airlines may <strong>cancel remaining segments</strong> of your itinerary once they detect you didn't board a leg.</li>
+                <li><strong>Never do this on round trips</strong> — the airline will cancel your return flight if you skip a connection on the outbound.</li>
+            </ul>
+        </div>
+
+    </main>
+
+    <script>
+    (function () {
+        /* ── API Base ── */
+        function gowilderApiBase() {
+            if (location.hostname === 'localhost' || location.hostname === '127.0.0.1') {
+                return `http://localhost:${location.port || 3000}`;
+            }
+            return '';
+        }
+
+        /* ── Elements ── */
+        const form      = document.getElementById('skiplag-form');
+        const originEl  = document.getElementById('sl-origin');
+        const destEl    = document.getElementById('sl-destination');
+        const dateEl    = document.getElementById('sl-date');
+        const btn       = document.getElementById('sl-search-btn');
+        const resultsEl = document.getElementById('sl-results');
+
+        /* Default date to tomorrow */
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        dateEl.value = tomorrow.toISOString().slice(0, 10);
+
+        /* ── Helpers ── */
+        function esc(s) {
+            return String(s == null ? '' : s)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function fmtMoney(n) {
+            if (n == null || !Number.isFinite(Number(n))) return '—';
+            return `$${Number(n).toFixed(2)}`;
+        }
+
+        function fmtPrice(n) {
+            if (n == null || !Number.isFinite(Number(n))) return '—';
+            const v = Number(n);
+            return v === Math.floor(v) ? `$${v}` : `$${v.toFixed(2)}`;
+        }
+
+        /* ── Render a single flight card ── */
+        function renderFlightCard(f, opts = {}) {
+            const { isSkiplag, savings, ticketedDest, getOffCity, origin } = opts;
+            const price = fmtPrice(f.price);
+            const dep = esc(f.departureTime || '');
+            const arr = esc(f.arrivalTime || '');
+            const dur = esc(f.duration || '');
+            const stops = f.stops === 0 ? 'Nonstop' : `${f.stops} stop${f.stops > 1 ? 's' : ''}`;
+            const stopsClass = f.stops === 0 ? 'nonstop' : 'stops';
+
+            let routePathHtml = '';
+            let savingsBadgeHtml = '';
+            let cardClass = 'sl-flight-card';
+
+            if (isSkiplag) {
+                // Build route path: origin → getOff → ticketed (crossed out)
+                routePathHtml = `
+                    <div class="sl-route-path">
+                        <span class="sl-route-node">${esc(f.origin || origin)}</span>
+                        <span class="sl-route-arrow">→</span>
+                        <span class="sl-route-node sl-getoff">${esc(getOffCity)} ✓</span>
+                        <span class="sl-route-arrow">→</span>
+                        <span class="sl-route-node sl-skip">${esc(ticketedDest)}</span>
+                    </div>`;
+
+                if (savings > 0) {
+                    savingsBadgeHtml = `
+                        <span class="sl-savings-badge">
+                            <i class="ph ph-arrow-down" aria-hidden="true"></i>
+                            Save ${fmtPrice(savings)}
+                        </span>`;
+                    cardClass += ' sl-savings-card';
+                } else {
+                    savingsBadgeHtml = `<span class="sl-no-savings-badge">No direct savings</span>`;
+                }
+            }
+
+            return `
+            <div class="${cardClass}">
+                <div class="sl-card-price">
+                    <div class="price-val">${price}</div>
+                    <div class="price-lbl">one way</div>
+                </div>
+                <div class="sl-card-times">
+                    <div class="times">${dep}${dep && arr ? ' → ' : ''}${arr}</div>
+                    <div class="route-label">${esc(f.origin || '')} → ${esc(f.destination || '')}</div>
+                </div>
+                <div class="sl-card-meta">
+                    <span class="duration-text">${dur}</span>
+                    <span class="stops-badge ${stopsClass}">${stops}</span>
+                    ${savingsBadgeHtml}
+                </div>
+                ${routePathHtml}
+            </div>`;
+        }
+
+        /* ── Render full results ── */
+        function renderResults(data) {
+            const { directFlights, skiplagFlights, cheapestDirect, citiesSearched } = data;
+            let html = '';
+
+            /* Summary banner */
+            const directPriceStr = cheapestDirect != null ? fmtPrice(cheapestDirect) : 'N/A';
+            html += `
+            <div class="skiplag-summary">
+                <div class="skiplag-summary-stat">
+                    <i class="ph ph-globe" aria-hidden="true"></i>
+                    Scanned <strong>${citiesSearched}</strong> cities
+                </div>
+                <div class="summary-divider"></div>
+                <div class="skiplag-summary-stat">
+                    <i class="ph ph-airplane-takeoff" aria-hidden="true"></i>
+                    Cheapest direct: <strong>${directPriceStr}</strong>
+                </div>
+                <div class="summary-divider"></div>
+                <div class="skiplag-summary-stat">
+                    <i class="ph ph-detective" aria-hidden="true"></i>
+                    Skiplag options: <strong>${skiplagFlights.length}</strong>
+                </div>
+            </div>`;
+
+            /* Direct flights (collapsible) */
+            html += `
+            <div class="skiplag-collapsible" id="sl-direct-section">
+                <div class="skiplag-collapsible-header" onclick="this.parentElement.classList.toggle('open')">
+                    <h3>
+                        <i class="ph ph-airplane-takeoff" aria-hidden="true" style="color:var(--color-secondary);"></i>
+                        Direct Flights
+                        <span class="section-count">${directFlights.length}</span>
+                    </h3>
+                    <i class="ph ph-caret-down chevron" aria-hidden="true"></i>
+                </div>
+                <div class="skiplag-collapsible-body">
+                    <div class="skiplag-collapsible-inner">`;
+
+            if (directFlights.length) {
+                for (const f of directFlights) {
+                    html += renderFlightCard(f);
+                }
+            } else {
+                html += `<div class="skiplag-empty">No direct flights found for this route and date.</div>`;
+            }
+
+            html += `
+                    </div>
+                </div>
+            </div>`;
+
+            /* Skiplag opportunities */
+            const withSavings = skiplagFlights.filter(f => f.isCheaperThanDirect && f.savings > 0);
+            const withoutSavings = skiplagFlights.filter(f => !f.isCheaperThanDirect || f.savings <= 0);
+
+            html += `
+            <div class="skiplag-section-header">
+                <i class="ph ph-detective" aria-hidden="true"></i>
+                Skiplag Opportunities
+            </div>`;
+
+            if (skiplagFlights.length === 0) {
+                html += `<div class="skiplag-empty" style="background:var(--panel-glass);border:1px solid var(--border-glass);border-radius:14px;padding:30px;">
+                    <i class="ph ph-magnifying-glass" style="font-size:2rem;color:var(--color-text-muted);display:block;margin-bottom:8px;" aria-hidden="true"></i>
+                    No skiplag opportunities found. Try a different date or route.
+                </div>`;
+            } else {
+                if (withSavings.length) {
+                    html += `
+                    <div class="skiplag-collapsible open" id="sl-savings-section">
+                        <div class="skiplag-collapsible-header" onclick="this.parentElement.classList.toggle('open')">
+                            <h3>
+                                <i class="ph ph-trend-down" aria-hidden="true" style="color:var(--color-success);"></i>
+                                Cheaper than Direct
+                                <span class="section-count">${withSavings.length}</span>
+                            </h3>
+                            <i class="ph ph-caret-down chevron" aria-hidden="true"></i>
+                        </div>
+                        <div class="skiplag-collapsible-body">
+                            <div class="skiplag-collapsible-inner">`;
+
+                    for (const f of withSavings) {
+                        html += renderFlightCard(f, {
+                            isSkiplag: true,
+                            savings: f.savings,
+                            ticketedDest: f.ticketedDestination || f.originalDestination,
+                            getOffCity: f.skiplagDestination,
+                            origin: originEl.value.trim().toUpperCase(),
+                        });
+                    }
+
+                    html += `
+                            </div>
+                        </div>
+                    </div>`;
+                }
+
+                if (withoutSavings.length) {
+                    html += `
+                    <div class="skiplag-collapsible" id="sl-nosavings-section">
+                        <div class="skiplag-collapsible-header" onclick="this.parentElement.classList.toggle('open')">
+                            <h3>
+                                <i class="ph ph-arrow-u-down-right" aria-hidden="true" style="color:var(--color-text-muted);"></i>
+                                Other Connecting Options
+                                <span class="section-count">${withoutSavings.length}</span>
+                            </h3>
+                            <i class="ph ph-caret-down chevron" aria-hidden="true"></i>
+                        </div>
+                        <div class="skiplag-collapsible-body">
+                            <div class="skiplag-collapsible-inner">`;
+
+                    for (const f of withoutSavings) {
+                        html += renderFlightCard(f, {
+                            isSkiplag: true,
+                            savings: f.savings,
+                            ticketedDest: f.ticketedDestination || f.originalDestination,
+                            getOffCity: f.skiplagDestination,
+                            origin: originEl.value.trim().toUpperCase(),
+                        });
+                    }
+
+                    html += `
+                            </div>
+                        </div>
+                    </div>`;
+                }
+            }
+
+            resultsEl.innerHTML = html;
+        }
+
+        /* ── Search handler ── */
+        async function doSearch(e) {
+            if (e) e.preventDefault();
+
+            const origin = originEl.value.trim().toUpperCase();
+            const destination = destEl.value.trim().toUpperCase();
+            const date = dateEl.value;
+
+            if (!origin || origin.length !== 3) { originEl.focus(); return; }
+            if (!destination || destination.length !== 3) { destEl.focus(); return; }
+            if (!date) { dateEl.focus(); return; }
+
+            btn.classList.add('loading');
+            btn.disabled = true;
+
+            resultsEl.innerHTML = `
+                <div class="skiplag-status-box">
+                    <div class="loader-spinner"></div>
+                    <p>Scanning cities for skiplag opportunities…<br>
+                    <small style="opacity:0.6;">This may take 15–30 seconds on the first search.</small></p>
+                </div>`;
+
+            try {
+                const url = `${gowilderApiBase()}/api/skiplag?origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}&date=${encodeURIComponent(date)}`;
+                const resp = await fetch(url);
+                if (!resp.ok) {
+                    const body = await resp.json().catch(() => ({}));
+                    throw new Error(body.error || `Server returned ${resp.status}`);
+                }
+                const data = await resp.json();
+                renderResults(data);
+            } catch (err) {
+                resultsEl.innerHTML = `
+                    <div class="skiplag-error-box">
+                        <i class="ph ph-warning-circle" aria-hidden="true"></i>
+                        <div>
+                            <strong>Search failed</strong><br>
+                            ${esc(err.message || String(err))}<br>
+                            <small style="opacity:0.7;">Make sure the server is running (<code>npm start</code>).</small>
+                        </div>
+                    </div>`;
+            } finally {
+                btn.classList.remove('loading');
+                btn.disabled = false;
+            }
+        }
+
+        form.addEventListener('submit', doSearch);
+
+        /* Auto-uppercase IATA inputs */
+        [originEl, destEl].forEach(el => {
+            el.addEventListener('input', () => {
+                el.value = el.value.toUpperCase().replace(/[^A-Z]/g, '');
+            });
+        });
+
+        /* ── Mobile drawer logic ── */
+        function openDrawer() {
+            var d = document.getElementById('mobile-drawer');
+            var o = document.getElementById('mobile-drawer-overlay');
+            var b = document.querySelector('.mobile-menu-btn');
+            if (!d || !o) return;
+            d.classList.add('is-open');
+            o.classList.add('is-visible');
+            d.setAttribute('aria-hidden', 'false');
+            o.setAttribute('aria-hidden', 'false');
+            document.body.classList.add('menu-open');
+            if (b) b.setAttribute('aria-expanded', 'true');
+        }
+        function closeDrawer() {
+            var d = document.getElementById('mobile-drawer');
+            var o = document.getElementById('mobile-drawer-overlay');
+            var b = document.querySelector('.mobile-menu-btn');
+            if (!d || !o) return;
+            d.classList.remove('is-open');
+            o.classList.remove('is-visible');
+            d.setAttribute('aria-hidden', 'true');
+            o.setAttribute('aria-hidden', 'true');
+            document.body.classList.remove('menu-open');
+            if (b) b.setAttribute('aria-expanded', 'false');
+        }
+        document.addEventListener('DOMContentLoaded', function () {
+            var menuBtn = document.querySelector('.mobile-menu-btn');
+            var closeBtn = document.getElementById('mobile-drawer-close');
+            var overlay = document.getElementById('mobile-drawer-overlay');
+            menuBtn && menuBtn.addEventListener('click', function () {
+                var open = menuBtn.getAttribute('aria-expanded') === 'true';
+                open ? closeDrawer() : openDrawer();
+            });
+            closeBtn && closeBtn.addEventListener('click', closeDrawer);
+            overlay && overlay.addEventListener('click', closeDrawer);
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeDrawer();
+            });
+        });
+    })();
+    </script>
+</body>
+</html>
