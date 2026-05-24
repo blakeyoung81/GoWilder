@@ -5,3 +5,4 @@ data/gowild.sqlite-shm
 server.log
 .DS_Store
 *.log
+.vercel
