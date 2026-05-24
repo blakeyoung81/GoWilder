@@ -4,10 +4,43 @@
     {
       "src": "server.js",
       "use": "@vercel/node"
+    },
+    {
+      "src": "*.html",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "*.css",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "*.js",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "data/**",
+      "use": "@vercel/static"
+    },
+    {
+      "src": "assets/**",
+      "use": "@vercel/static"
     }
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "server.js" },
-    { "src": "/(.*)", "dest": "server.js" }
+    { "src": "/cheapest", "dest": "/cheapest.html" },
+    { "src": "/gowild", "dest": "/gowild.html" },
+    { "src": "/routes", "dest": "/routes.html" },
+    { "src": "/skiplag", "dest": "/skiplag.html" },
+    { "src": "/stay-the-night", "dest": "/stay-the-night.html" },
+    { "src": "/day-trips", "dest": "/day-trips.html" },
+    { "src": "/profile", "dest": "/profile.html" },
+    { "src": "/(.*\\.html)$", "dest": "/$1" },
+    { "src": "/(.*\\.css)$", "dest": "/$1" },
+    { "src": "/(.*\\.js)$", "dest": "/$1" },
+    { "src": "/(.*\\.png)$", "dest": "/$1" },
+    { "src": "/(.*\\.json)$", "dest": "/$1" },
+    { "src": "/(.*\\.txt)$", "dest": "/$1" },
+    { "src": "/", "dest": "/index.html" }
   ]
 }
