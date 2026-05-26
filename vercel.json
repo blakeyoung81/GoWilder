@@ -20,7 +20,6 @@
     { "src": "/(.*)", "dest": "server.js" }
   ],
   "env": {
-    "GOWILD_DB_PATH": "/tmp/gowild.sqlite",
-    "LETSFG_DISABLED": "1"
+    "GOWILD_DB_PATH": "/tmp/gowild.sqlite"
   }
 }

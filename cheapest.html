@@ -483,6 +483,19 @@
                 return '';
             })();
 
+            /** LetsFG SSE — same host locally; dedicated worker URL on Vercel. */
+            let MULTI_BASE = API_BASE;
+            let appConfig = { multiAirline: true, letsfgWorkerUrl: null, frontierOnly: false };
+
+            async function loadAppConfig() {
+                try {
+                    const r = await fetch(`${API_BASE}/api/config`);
+                    if (!r.ok) return;
+                    appConfig = await r.json();
+                    if (appConfig.letsfgWorkerUrl) MULTI_BASE = appConfig.letsfgWorkerUrl.replace(/\/$/, '');
+                } catch { /* offline / file:// */ }
+            }
+
             const els = {
                 origin: document.getElementById('cm-origin'),
                 dest: document.getElementById('cm-dest'),
@@ -1499,6 +1512,15 @@
              * and a calendar refresh for the cheapest-day swap when applicable.
              */
             function startMultiAirlineScan(origin, dest, startIso, endIso, force, carriers) {
+                if (!appConfig.multiAirline) {
+                    showMultiProgress(origin, dest, rangeLengthDays(startIso, endIso), startIso, endIso);
+                    const hint = appConfig.frontierOnly
+                        ? 'Other airlines are not configured on this server yet (deploy the LetsFG worker and set LETSFG_WORKER_URL on Vercel).'
+                        : 'Multi-airline search is disabled on this host.';
+                    els.multiProgressTitle.textContent = hint;
+                    setTimeout(hideMultiProgress, 8000);
+                    return;
+                }
                 if (activeMultiStream) { try { activeMultiStream.close(); } catch { /* ignore */ } activeMultiStream = null; }
                 const days = rangeLengthDays(startIso, endIso);
                 const qs = new URLSearchParams({
@@ -1516,7 +1538,7 @@
                 if (Array.isArray(carriers) && carriers.length && carriers.length < CARRIERS.length) {
                     qs.set('airlines', carriers.join(','));
                 }
-                const url = `${API_BASE}/api/compare-airlines?${qs.toString()}`;
+                const url = `${MULTI_BASE}/api/compare-airlines?${qs.toString()}`;
                 if (typeof EventSource === 'undefined') {
                     els.error.hidden = false;
                     els.error.innerHTML = 'Your browser does not support EventSource — multi-airline streaming unavailable.';
@@ -1825,11 +1847,14 @@
                 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
             })();
 
-            buildCarrierPicker();
-            loadCarrierSelection();
-            paintCarrierPicker();
-            loadDefaults();
-            loadAirportsList();
+            (async () => {
+                await loadAppConfig();
+                buildCarrierPicker();
+                loadCarrierSelection();
+                paintCarrierPicker();
+                loadDefaults();
+                loadAirportsList();
+            })();
         })();
     </script>
 </body>
