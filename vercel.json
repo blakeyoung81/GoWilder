@@ -19,6 +19,11 @@
   "routes": [
     { "src": "/(.*)", "dest": "server.js" }
   ],
+  "functions": {
+    "server.js": {
+      "maxDuration": 300
+    }
+  },
   "env": {
     "GOWILD_DB_PATH": "/tmp/gowild.sqlite"
   }

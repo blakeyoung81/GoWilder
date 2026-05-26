@@ -483,17 +483,42 @@
                 return '';
             })();
 
-            /** LetsFG SSE — same host locally; dedicated worker URL on Vercel. */
+            /** Multi-airline API base — same-origin proxy on Vercel, worker URL locally. */
             let MULTI_BASE = API_BASE;
-            let appConfig = { multiAirline: true, letsfgWorkerUrl: null, frontierOnly: false };
+            let appConfig = { multiAirline: true, useProxy: false, letsfgWorkerUrl: null, frontierOnly: false };
+            let configLoaded = false;
+            let activeMultiAbort = null;
 
             async function loadAppConfig() {
                 try {
                     const r = await fetch(`${API_BASE}/api/config`);
                     if (!r.ok) return;
                     appConfig = await r.json();
-                    if (appConfig.letsfgWorkerUrl) MULTI_BASE = appConfig.letsfgWorkerUrl.replace(/\/$/, '');
+                    if (appConfig.useProxy) MULTI_BASE = API_BASE;
+                    else if (appConfig.letsfgWorkerUrl) MULTI_BASE = appConfig.letsfgWorkerUrl.replace(/\/$/, '');
+                    else MULTI_BASE = API_BASE;
+                    configLoaded = true;
                 } catch { /* offline / file:// */ }
+            }
+
+            async function ensureAppConfig() {
+                if (!configLoaded) await loadAppConfig();
+            }
+
+            function buildDateRange(startIso, endIso) {
+                const dates = [];
+                const [y1, m1, d1] = startIso.split('-').map(Number);
+                const [y2, m2, d2] = endIso.split('-').map(Number);
+                const cur = new Date(y1, m1 - 1, d1);
+                const end = new Date(y2, m2 - 1, d2);
+                while (cur <= end) {
+                    const y = cur.getFullYear();
+                    const m = String(cur.getMonth() + 1).padStart(2, '0');
+                    const d = String(cur.getDate()).padStart(2, '0');
+                    dates.push(`${y}-${m}-${d}`);
+                    cur.setDate(cur.getDate() + 1);
+                }
+                return dates;
             }
 
             const els = {
@@ -1445,6 +1470,7 @@
             els.cancel.addEventListener('click', () => {
                 if (activeStream) { activeStream.close(); activeStream = null; }
                 if (activeMultiStream) { activeMultiStream.close(); activeMultiStream = null; }
+                if (activeMultiAbort) { activeMultiAbort.abort(); activeMultiAbort = null; }
                 setBusy(false);
                 hideProgress();
                 hideMultiProgress();
@@ -1454,6 +1480,7 @@
 
             els.multiCancel.addEventListener('click', () => {
                 if (activeMultiStream) { activeMultiStream.close(); activeMultiStream = null; }
+                if (activeMultiAbort) { activeMultiAbort.abort(); activeMultiAbort = null; }
                 hideMultiProgress();
             });
 
@@ -1511,17 +1538,24 @@
              * lastResult.days[i].flights and trigger a re-render of the list
              * and a calendar refresh for the cheapest-day swap when applicable.
              */
-            function startMultiAirlineScan(origin, dest, startIso, endIso, force, carriers) {
+            async function startMultiAirlineScan(origin, dest, startIso, endIso, force, carriers) {
+                await ensureAppConfig();
                 if (!appConfig.multiAirline) {
                     showMultiProgress(origin, dest, rangeLengthDays(startIso, endIso), startIso, endIso);
                     const hint = appConfig.frontierOnly
-                        ? 'Other airlines are not configured on this server yet (deploy the LetsFG worker and set LETSFG_WORKER_URL on Vercel).'
+                        ? 'Other airlines need the LetsFG worker. Run npm run stack on your Mac, or deploy render.yaml and set LETSFG_WORKER_URL on Vercel.'
                         : 'Multi-airline search is disabled on this host.';
                     els.multiProgressTitle.textContent = hint;
                     setTimeout(hideMultiProgress, 8000);
                     return;
                 }
                 if (activeMultiStream) { try { activeMultiStream.close(); } catch { /* ignore */ } activeMultiStream = null; }
+                if (activeMultiAbort) { activeMultiAbort.abort(); activeMultiAbort = null; }
+
+                /* Vercel proxies per-request; day-by-day fetch avoids long-lived SSE timeouts. */
+                if (appConfig.useProxy) {
+                    return startMultiAirlineScanByDay(origin, dest, startIso, endIso, force, carriers);
+                }
                 const days = rangeLengthDays(startIso, endIso);
                 const qs = new URLSearchParams({
                     origin, destination: dest,
@@ -1589,12 +1623,72 @@
                     setTimeout(hideMultiProgress, 4000);
                 });
                 es.addEventListener('error', e => {
-                    let msg = 'Other-airlines stream interrupted';
+                    let msg = 'Other-airlines stream interrupted — is the LetsFG worker running? Try npm run stack.';
                     try { msg = JSON.parse(e.data).message || msg; } catch { /* ignore */ }
                     activeMultiStream = null; es.close();
                     els.multiProgressTitle.textContent = msg;
                     setTimeout(hideMultiProgress, 6000);
                 });
+            }
+
+            async function startMultiAirlineScanByDay(origin, dest, startIso, endIso, force, carriers) {
+                const dates = buildDateRange(startIso, endIso);
+                const total = dates.length;
+                showMultiProgress(origin, dest, total, startIso, endIso);
+                activeMultiAbort = new AbortController();
+                let cheapestSoFarUsd = null;
+                let totalOffers = 0;
+
+                for (let i = 0; i < dates.length; i++) {
+                    if (activeMultiAbort.signal.aborted) break;
+                    const iso = dates[i];
+                    const qs = new URLSearchParams({
+                        origin, destination: dest, date: iso, mode: 'fast',
+                    });
+                    if (force) qs.set('force', '1');
+                    if (Array.isArray(carriers) && carriers.length && carriers.length < CARRIERS.length) {
+                        qs.set('airlines', carriers.join(','));
+                    }
+                    try {
+                        const r = await fetch(`${MULTI_BASE}/api/compare-airlines/day?${qs}`, {
+                            signal: activeMultiAbort.signal,
+                        });
+                        const data = await r.json();
+                        if (!r.ok) throw new Error(data.error || `Server ${r.status}`);
+                        const flights = data.flights || [];
+                        totalOffers += flights.length;
+                        if (flights.length) {
+                            const minPrice = flights.reduce((m, f) => Math.min(m, Number(f.price) || Infinity), Infinity);
+                            if (Number.isFinite(minPrice) && (cheapestSoFarUsd == null || minPrice < cheapestSoFarUsd)) {
+                                cheapestSoFarUsd = minPrice;
+                            }
+                            mergeDayFlights(iso, flights);
+                            recomputeStats(lastResult);
+                            buildCalendarGrid(lastResult);
+                            buildSummary(lastResult);
+                            buildBestStrip(lastResult);
+                            renderListRows();
+                        }
+                        updateMultiProgress({
+                            done: i + 1,
+                            total,
+                            date: iso,
+                            source: data.source,
+                            flightCount: flights.length,
+                            cheapestSoFarUsd,
+                            elapsedMs: data.elapsedMs,
+                        });
+                    } catch (err) {
+                        if (activeMultiAbort.signal.aborted) break;
+                        els.multiProgressTitle.textContent = err.message || 'Other-airlines scan failed';
+                        setTimeout(hideMultiProgress, 6000);
+                        activeMultiAbort = null;
+                        return;
+                    }
+                }
+                activeMultiAbort = null;
+                els.multiProgressTitle.textContent = `Done — added ${totalOffers} other-airline offers across ${total} days`;
+                setTimeout(hideMultiProgress, 4000);
             }
 
             function rangeLengthDays(startIso, endIso) {
@@ -1604,6 +1698,7 @@
             }
 
             async function runScan({ force = false } = {}) {
+                await ensureAppConfig();
                 const origin = cleanIata(els.origin.value);
                 const dest = cleanIata(els.dest.value);
                 if (origin.length !== 3 || dest.length !== 3) {

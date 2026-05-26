@@ -12,6 +12,7 @@ const { createGoWildCrawler } = require('./lib/gowildCrawler');
 const { createCheapestMonthService, MAX_DAYS } = require('./lib/gowildCheapestMonth');
 const { createMultiAirlineService } = require('./lib/multiAirlineService');
 const { registerCompareAirlinesRoutes } = require('./lib/compareAirlinesRoutes');
+const { proxyCompareAirlines, proxyCompareAirlinesDay } = require('./lib/letsfgWorkerProxy');
 const { normalizeIsoDate, cleanIata, parseAirlinesParam } = require('./lib/routeUtils');
 
 const app = express();
@@ -215,17 +216,24 @@ app.get('/api/config', (_req, res) => {
     const workerUrl = String(process.env.LETSFG_WORKER_URL || '').trim().replace(/\/$/, '');
     const disabled = /^(1|true|yes|on)$/i.test(String(process.env.LETSFG_DISABLED || ''));
     const onVercel = Boolean(process.env.VERCEL);
-    const multiAirline = !disabled && (!onVercel || Boolean(workerUrl));
+    const hasWorker = Boolean(workerUrl);
+    const multiAirline = !disabled && (!onVercel || hasWorker);
+    /* On Vercel the browser calls same-origin /api/compare-airlines* (proxied).
+       Avoid cross-origin EventSource to a tunnel URL — CORS and cold tunnels break. */
+    const useProxy = onVercel && hasWorker;
     res.json({
         multiAirline,
-        letsfgWorkerUrl: workerUrl || null,
-        frontierOnly: onVercel && !workerUrl,
+        useProxy,
+        letsfgWorkerUrl: useProxy ? null : (workerUrl || null),
+        frontierOnly: onVercel && !hasWorker,
         host: onVercel ? 'vercel' : 'local',
     });
 });
 
-/* LetsFG runs locally or on the dedicated worker — not on Vercel serverless. */
-if (!process.env.VERCEL) {
+if (process.env.VERCEL && process.env.LETSFG_WORKER_URL) {
+    app.get('/api/compare-airlines', proxyCompareAirlines);
+    app.get('/api/compare-airlines/day', proxyCompareAirlinesDay);
+} else if (!process.env.VERCEL) {
     registerCompareAirlinesRoutes(app, { multiAirline, maxDays: MAX_DAYS });
 }
 
