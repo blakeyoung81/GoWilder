@@ -18,9 +18,9 @@ if [[ ! -x .venv-letsfg/bin/letsfg ]]; then
   bash scripts/install-letsfg.sh
 fi
 
-# Stop prior worker/tunnel on this port
 for pid in $(lsof -ti ":${PORT}" 2>/dev/null || true); do kill "$pid" 2>/dev/null || true; done
 pkill -f "cloudflared tunnel --url http://127.0.0.1:${PORT}" 2>/dev/null || true
+pkill -f "localtunnel --port ${PORT}" 2>/dev/null || true
 sleep 1
 
 export PORT="$PORT"
@@ -34,18 +34,22 @@ for _ in $(seq 1 30); do
   if curl -sf "http://127.0.0.1:${PORT}/health" >/dev/null; then break; fi
   sleep 0.5
 done
-curl -sf "http://127.0.0.1:${PORT}/health" >/dev/null || { echo "Worker failed to start. See $LOG_DIR/worker.log"; exit 1; }
+curl -sf "http://127.0.0.1:${PORT}/health" >/dev/null || { echo "Worker failed. See $LOG_DIR/worker.log"; exit 1; }
 
-nohup npx --yes cloudflared tunnel --url "http://127.0.0.1:${PORT}" >>"$LOG_DIR/tunnel.log" 2>&1 &
+: >"$LOG_DIR/tunnel.log"
+nohup npx --yes localtunnel --port "${PORT}" >>"$LOG_DIR/tunnel.log" 2>&1 &
 echo $! >"$LOG_DIR/tunnel.pid"
 TUNNEL_URL=""
 for _ in $(seq 1 60); do
-  TUNNEL_URL=$(grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' "$LOG_DIR/tunnel.log" 2>/dev/null | head -1 || true)
-  [[ -n "$TUNNEL_URL" ]] && break
+  TUNNEL_URL=$(grep -oE 'https://[a-z0-9-]+\.loca\.lt' "$LOG_DIR/tunnel.log" 2>/dev/null | tail -1 || true)
+  if [[ -n "$TUNNEL_URL" ]] && curl -sf -H "Bypass-Tunnel-Reminder: true" "${TUNNEL_URL}/health" >/dev/null 2>&1; then
+    break
+  fi
+  TUNNEL_URL=""
   sleep 1
 done
 if [[ -z "$TUNNEL_URL" ]]; then
-  echo "Tunnel URL not found. See $LOG_DIR/tunnel.log"
+  echo "Tunnel failed. See $LOG_DIR/tunnel.log"
   exit 1
 fi
 
