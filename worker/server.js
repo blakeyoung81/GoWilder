@@ -21,14 +21,18 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS
     .map(s => s.trim())
     .filter(Boolean);
 
+function isAllowedOrigin(origin) {
+    if (!origin) return true;
+    if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) return true;
+    if (/^https:\/\/gowilder[a-z0-9-]*\.vercel\.app$/i.test(origin)) return true;
+    if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) return true;
+    return false;
+}
+
 const app = express();
 app.use(cors({
     origin(origin, cb) {
-        if (!origin) return cb(null, true);
-        if (allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
-            return cb(null, true);
-        }
-        cb(null, false);
+        cb(null, isAllowedOrigin(origin));
     },
 }));
 
@@ -41,7 +45,7 @@ app.get('/health', (_req, res) => {
 
 registerCompareAirlinesRoutes(app, { multiAirline, maxDays: MAX_DAYS });
 
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, '0.0.0.0', () => {
     console.log(`LetsFG worker listening on port ${PORT}`);
     console.log(`SQLite: ${store.dbPath}`);
     console.log(`CORS origins: ${allowedOrigins.join(', ')}`);
