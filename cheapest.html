@@ -469,6 +469,7 @@
             <div id="cm-rows" class="cm-rows"></div>
         </section>
 
+        <div id="cm-worker-banner" class="cm-error" hidden style="margin:0 0 16px;"></div>
         <div id="cm-empty" class="cm-empty" hidden></div>
         <div id="cm-error" class="cm-error" hidden></div>
     </main>
@@ -485,7 +486,10 @@
 
             /** Multi-airline API base — same-origin proxy on Vercel, worker URL locally. */
             let MULTI_BASE = API_BASE;
-            let appConfig = { multiAirline: true, useProxy: false, letsfgWorkerUrl: null, frontierOnly: false };
+            let appConfig = {
+                multiAirline: true, useProxy: false, letsfgWorkerUrl: null,
+                frontierOnly: false, workerOnline: null, workerConfigured: false,
+            };
             let configLoaded = false;
             let activeMultiAbort = null;
 
@@ -498,7 +502,26 @@
                     else if (appConfig.letsfgWorkerUrl) MULTI_BASE = appConfig.letsfgWorkerUrl.replace(/\/$/, '');
                     else MULTI_BASE = API_BASE;
                     configLoaded = true;
+                    updateWorkerBanner();
                 } catch { /* offline / file:// */ }
+            }
+
+            function updateWorkerBanner() {
+                const el = document.getElementById('cm-worker-banner');
+                if (!el) return;
+                const needsWorker = appConfig.host === 'vercel' && appConfig.workerConfigured;
+                if (needsWorker && appConfig.workerOnline === false) {
+                    el.hidden = false;
+                    el.innerHTML = '<strong>Other airlines are offline.</strong> Frontier (F9) still works. On your Mac, open Terminal and run: <code>cd ~/Desktop/Flights && npm run stack</code> — leave it running.';
+                } else if (needsWorker && appConfig.workerOnline) {
+                    el.hidden = false;
+                    el.style.background = 'rgba(46,160,67,0.12)';
+                    el.style.borderColor = 'rgba(46,160,67,0.35)';
+                    el.innerHTML = '<strong>All airlines enabled.</strong> Frontier loads from Vercel; AA, DL, UA, WN, etc. load via the LetsFG worker (may take ~1–3 min per day).';
+                    setTimeout(() => { el.hidden = true; }, 8000);
+                } else {
+                    el.hidden = true;
+                }
             }
 
             async function ensureAppConfig() {
@@ -1542,10 +1565,14 @@
                 await ensureAppConfig();
                 if (!appConfig.multiAirline) {
                     showMultiProgress(origin, dest, rangeLengthDays(startIso, endIso), startIso, endIso);
-                    const hint = appConfig.frontierOnly
-                        ? 'Other airlines need the LetsFG worker. Run npm run stack on your Mac, or deploy render.yaml and set LETSFG_WORKER_URL on Vercel.'
-                        : 'Multi-airline search is disabled on this host.';
+                    const hint = appConfig.workerOnline === false
+                        ? 'Other airlines offline — run npm run stack on your Mac (Frontier still works).'
+                        : appConfig.frontierOnly
+                            ? 'Other airlines need the LetsFG worker (npm run stack or deploy render.yaml).'
+                            : 'Multi-airline search is disabled on this host.';
                     els.multiProgressTitle.textContent = hint;
+                    els.error.hidden = false;
+                    els.error.textContent = hint;
                     setTimeout(hideMultiProgress, 8000);
                     return;
                 }
@@ -1680,7 +1707,10 @@
                         });
                     } catch (err) {
                         if (activeMultiAbort.signal.aborted) break;
-                        els.multiProgressTitle.textContent = err.message || 'Other-airlines scan failed';
+                        const msg = err.message || 'Other-airlines scan failed';
+                        els.multiProgressTitle.textContent = msg;
+                        els.error.hidden = false;
+                        els.error.innerHTML = `<strong>Other airlines:</strong> ${escapeHtml(msg)}. Frontier results above are still valid. Try <code>npm run stack</code> on your Mac if the worker is down.`;
                         setTimeout(hideMultiProgress, 6000);
                         activeMultiAbort = null;
                         return;

@@ -6,6 +6,7 @@
     "start": "node server.js",
     "worker": "node worker/server.js",
     "stack": "bash scripts/ensure-stack.sh",
+    "stack:install": "bash scripts/install-launchagent.sh",
     "install:letsfg": "bash scripts/install-letsfg.sh",
     "crawl:once": "GOWILD_ONE_SHOT=1 node scripts/runCrawler.js",
     "dump:flight-data": "node scripts/dumpFlightData.js"

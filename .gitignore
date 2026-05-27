@@ -13,3 +13,4 @@ data/*.sqlite-*
 *.log
 .cursor/
 .vercel
+.env*.local

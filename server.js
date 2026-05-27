@@ -212,20 +212,38 @@ app.get('/api/cheapest-month', async (req, res) => {
  * Client config — tells the UI where to stream multi-airline (LetsFG) scans.
  * On Vercel, LetsFG cannot run in serverless; the browser talks to LETSFG_WORKER_URL.
  */
-app.get('/api/config', (_req, res) => {
+app.get('/api/config', async (_req, res) => {
     const workerUrl = String(process.env.LETSFG_WORKER_URL || '').trim().replace(/\/$/, '');
     const disabled = /^(1|true|yes|on)$/i.test(String(process.env.LETSFG_DISABLED || ''));
     const onVercel = Boolean(process.env.VERCEL);
     const hasWorker = Boolean(workerUrl);
-    const multiAirline = !disabled && (!onVercel || hasWorker);
-    /* On Vercel the browser calls same-origin /api/compare-airlines* (proxied).
-       Avoid cross-origin EventSource to a tunnel URL — CORS and cold tunnels break. */
-    const useProxy = onVercel && hasWorker;
+    let workerOnline = !onVercel || !hasWorker;
+
+    if (hasWorker && onVercel) {
+        try {
+            const healthUrl = `${workerUrl}/health`;
+            const headers = /\.loca\.lt$/i.test(new URL(workerUrl).hostname)
+                ? { 'Bypass-Tunnel-Reminder': 'true' }
+                : {};
+            const ac = new AbortController();
+            const timer = setTimeout(() => ac.abort(), 8000);
+            const r = await fetch(healthUrl, { headers, signal: ac.signal });
+            clearTimeout(timer);
+            workerOnline = r.ok;
+        } catch {
+            workerOnline = false;
+        }
+    }
+
+    const useProxy = onVercel && hasWorker && workerOnline;
+    const multiAirline = !disabled && (!onVercel || (hasWorker && workerOnline));
     res.json({
         multiAirline,
         useProxy,
+        workerOnline: hasWorker ? workerOnline : null,
         letsfgWorkerUrl: useProxy ? null : (workerUrl || null),
         frontierOnly: onVercel && !hasWorker,
+        workerConfigured: hasWorker,
         host: onVercel ? 'vercel' : 'local',
     });
 });
