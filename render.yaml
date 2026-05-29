@@ -1,0 +1,24 @@
+# Render Blueprint — LetsFG worker (multi-airline scans for gowilder.vercel.app)
+# Connect repo at https://dashboard.render.com → New → Blueprint
+services:
+  - type: web
+    name: gowilder-letsfg
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: GOWILD_DB_PATH
+        value: /data/gowild.sqlite
+      - key: ALLOWED_ORIGINS
+        value: https://gowilder.vercel.app,http://localhost:3000,http://127.0.0.1:3000
+      - key: BOOSTED_BROWSER_VISIBLE
+        value: "0"
+      - key: BOOSTED_ALLOW_BROWSERS
+        value: "1"
+    disk:
+      name: gowilder-letsfg-data
+      mountPath: /data
+      sizeGB: 1
