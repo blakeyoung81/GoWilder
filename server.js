@@ -32,8 +32,8 @@ const gowildCrawlerEnabled = /^(1|true|yes|on)$/i.test(String(process.env.GOWILD
 const store = openStore();
 const cache = createGoWildCache(store);
 const crawler = createGoWildCrawler(store);
-const cheapestMonth = createCheapestMonthService(cache);
 const multiAirline = createMultiAirlineService(store);
+const cheapestMonth = createCheapestMonthService(multiAirline);
 
 app.use(cors({ origin: true }));
 
@@ -97,8 +97,11 @@ app.get('/api/search', async (req, res) => {
             force,
         });
 
+        const goWild = parseBoolQuery(req.query.goWild || req.query.goWildOnly, false);
+        const mappedFlights = mapFlightFares(flights, goWild);
+
         res.json({
-            flights: stripFareMeta(flights),
+            flights: stripFareMeta(mappedFlights),
             meta: {
                 date: isoDate,
                 origin: meta.origin,
@@ -448,6 +451,24 @@ function parseBoolQuery(value, fallback = false) {
     return /^(1|true|yes|on)$/i.test(String(value));
 }
 
+function mapFlightFares(flights, goWild = false) {
+    if (!Array.isArray(flights)) return [];
+    return flights.map(f => {
+        let price = f.price;
+        let isGoWild = f.isGoWild;
+        if (f.carrier === 'F9') {
+            if (goWild) {
+                price = f.goWildFare ?? f.price;
+                isGoWild = true;
+            } else {
+                price = f.standardFare ?? f.price;
+                isGoWild = false;
+            }
+        }
+        return { ...f, price: Number(price), isGoWild };
+    });
+}
+
 app.get('/api/gowild', (req, res) => {
     try {
         const filters = {
@@ -562,16 +583,25 @@ app.get('/api/skiplag', async (req, res) => {
     }
 
     const maxCandidates = Math.max(5, Math.min(50, Number(req.query.maxCandidates) || 25));
+    const goWild = parseBoolQuery(req.query.goWild || req.query.goWildOnly, false);
 
     try {
         // 1. Fetch direct flights to establish baseline price
         let directFlights = [];
         try {
             const directResult = await cache.getOrFetch({ origin, destination, isoDate: date });
-            directFlights = directResult.flights || [];
+            const frontierMapped = mapFlightFares(directResult.flights || [], goWild);
+            directFlights.push(...frontierMapped);
         } catch (e) {
-            console.error('Skiplag direct fetch failed:', e.message);
+            console.error('Skiplag direct Frontier fetch failed:', e.message);
         }
+        try {
+            const multiDirectResult = await multiAirline.getOrFetch({ origin, destination, isoDate: date });
+            directFlights.push(...(multiDirectResult.flights || []));
+        } catch (e) {
+            console.error('Skiplag direct multi-airline fetch failed:', e.message);
+        }
+
         const cheapestDirect = directFlights.reduce(
             (min, f) => (Number(f.price) < min ? Number(f.price) : min),
             Infinity
@@ -617,11 +647,21 @@ app.get('/api/skiplag', async (req, res) => {
         for (let batch = 0; batch < targetCities.length; batch += CONCURRENCY) {
             const slice = targetCities.slice(batch, batch + CONCURRENCY);
             const batchResults = await Promise.allSettled(
-                slice.map(c =>
-                    cache.getOrFetch({ origin, destination: c, isoDate: date })
+                slice.map(async (c) => {
+                    const f9Promise = cache.getOrFetch({ origin, destination: c, isoDate: date })
+                        .then(r => ({ city: c, flights: mapFlightFares(r.flights || [], goWild) }))
+                        .catch(() => ({ city: c, flights: [] }));
+
+                    const multiPromise = multiAirline.getOrFetch({ origin, destination: c, isoDate: date })
                         .then(r => ({ city: c, flights: r.flights || [] }))
-                        .catch(() => ({ city: c, flights: [] }))
-                )
+                        .catch(() => ({ city: c, flights: [] }));
+
+                    const [f9Res, multiRes] = await Promise.all([f9Promise, multiPromise]);
+                    return {
+                        city: c,
+                        flights: [...(f9Res.flights || []), ...(multiRes.flights || [])]
+                    };
+                })
             );
             searchResults.push(...batchResults);
         }
@@ -637,7 +677,7 @@ app.get('/api/skiplag', async (req, res) => {
                 const stopIndex = f.legs.findIndex(leg => leg.destination === destination);
                 if (stopIndex !== -1 && stopIndex < f.legs.length - 1) {
                     const price = Number(f.price);
-                    const isCheaper = price < cheapestDirect;
+                    const isCheaper = cheapestDirect !== Infinity && price < cheapestDirect;
                     skiplagFlights.push({
                         ...f,
                         skiplagDestination: destination,
@@ -706,11 +746,12 @@ app.get('/api/stay-the-night', async (req, res) => {
             .map(c => c.trim().toUpperCase())
             .filter(c => c && c !== origin && c !== destination);
 
+        const goWild = parseBoolQuery(req.query.goWild || req.query.goWildOnly, false);
         // 1. Fetch direct flights to find single-ticket stopovers
         let standardFlights = [];
         try {
             const result = await cache.getOrFetch({ origin, destination, isoDate: date });
-            standardFlights = result.flights || [];
+            standardFlights = mapFlightFares(result.flights || [], goWild);
         } catch (e) {
             console.error('Stay-the-night standard fetch failed:', e.message);
         }
@@ -773,12 +814,12 @@ app.get('/api/stay-the-night', async (req, res) => {
             const slice = coolCities.slice(batch, batch + COMPOUND_CONCURRENCY);
             const leg1Promises = slice.map(city =>
                 cache.getOrFetch({ origin, destination: city, isoDate: date })
-                    .then(r => ({ city, flights: r.flights || [] }))
+                    .then(r => ({ city, flights: mapFlightFares(r.flights || [], goWild) }))
                     .catch(() => ({ city, flights: [] }))
             );
             const leg2Promises = slice.map(city =>
                 cache.getOrFetch({ origin: city, destination, isoDate: nextDate })
-                    .then(r => ({ city, flights: r.flights || [] }))
+                    .then(r => ({ city, flights: mapFlightFares(r.flights || [], goWild) }))
                     .catch(() => ({ city, flights: [] }))
             );
 
