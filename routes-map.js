@@ -198,9 +198,374 @@ function getStopoverCandidates(origin, destination) {
   );
 }
 
-module.exports = {
-  FRONTIER_DESTINATIONS,
-  HUB_ROUTES,
-  getSkiplagCandidates,
-  getStopoverCandidates
-};
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = {
+    FRONTIER_DESTINATIONS,
+    HUB_ROUTES,
+    getSkiplagCandidates,
+    getStopoverCandidates
+  };
+}
+
+// ────────────────────────────────────────────────────────
+// Client-side Leaflet Interactive Map implementation
+// ────────────────────────────────────────────────────────
+if (typeof window !== 'undefined') {
+  window.addEventListener('DOMContentLoaded', () => {
+    // Check if L (Leaflet) is available
+    if (typeof L === 'undefined') {
+      console.error('Leaflet library is not loaded');
+      return;
+    }
+
+    const map = L.map('route-map', {
+      center: [39.8283, -98.5795],
+      zoom: 4,
+      minZoom: 3,
+      maxZoom: 10
+    });
+
+    // Sleek premium light-mode Positron tiles
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+      subdomains: 'abcd',
+      maxZoom: 20
+    }).addTo(map);
+
+    let activeMarkers = [];
+    let activeLines = [];
+    let allAirports = [];
+    let airportsMap = new Map();
+    let selectedHub = null;
+
+    // Cache the map globally so that inline onclick handlers can call focusAirport
+    window.focusAirport = function(code, lat, lng) {
+      if (lat && lng) {
+        map.setView([lat, lng], 6);
+        // Find and open tooltip/popup for the marker
+        activeMarkers.forEach(m => {
+          const latLng = m.getLatLng();
+          // tolerance check due to floating points
+          if (Math.abs(latLng.lat - lat) < 0.001 && Math.abs(latLng.lng - lng) < 0.001) {
+            m.openPopup();
+          }
+        });
+      }
+    };
+
+    function clearMapLayers() {
+      activeMarkers.forEach(m => map.removeLayer(m));
+      activeLines.forEach(l => map.removeLayer(l));
+      activeMarkers = [];
+      activeLines = [];
+    }
+
+    function showError(msg) {
+      const errPanel = document.getElementById('routes-error');
+      if (errPanel) {
+        errPanel.textContent = msg;
+        errPanel.hidden = false;
+      }
+    }
+
+    function drawOverviewMap() {
+      clearMapLayers();
+      allAirports.forEach(a => {
+        if (a.lat && a.lng) {
+          const marker = L.circleMarker([a.lat, a.lng], {
+            radius: 4,
+            color: 'rgba(201, 99, 66, 0.45)',
+            fillColor: '#C96342',
+            fillOpacity: 0.5,
+            weight: 1
+          }).addTo(map);
+          
+          marker.bindTooltip(`<strong>${a.city || a.code}</strong> (${a.code})<br>${a.name}`, { direction: 'top', opacity: 0.95 });
+          
+          marker.on('click', () => {
+            const input = document.getElementById('route-origin-input');
+            if (input) {
+              input.value = a.code;
+              loadHubRoutes(a.code);
+            }
+          });
+          activeMarkers.push(marker);
+        }
+      });
+    }
+
+    function loadHubRoutes(hubCode) {
+      if (!hubCode) return;
+      hubCode = hubCode.trim().toUpperCase();
+
+      const errPanel = document.getElementById('routes-error');
+      if (errPanel) errPanel.hidden = true;
+
+      const loadBtn = document.getElementById('route-load-btn');
+      if (loadBtn) {
+        loadBtn.disabled = true;
+        loadBtn.textContent = 'Loading…';
+      }
+
+      fetch(`/api/routes?origin=${hubCode}`)
+        .then(r => {
+          if (!r.ok) {
+            return r.json().then(e => { throw new Error(e.error || 'Failed to fetch routes'); });
+          }
+          return r.json();
+        })
+        .then(data => {
+          selectedHub = hubCode;
+          window.lastRoutesPayload = data;
+          renderRoutesMap(data);
+        })
+        .catch(err => {
+          console.error('Failed to load routes:', err);
+          showError(err.message || 'Failed to load routes for selected hub.');
+        })
+        .finally(() => {
+          if (loadBtn) {
+            loadBtn.disabled = false;
+            loadBtn.textContent = 'Show routes';
+          }
+        });
+    }
+
+    function renderRoutesMap(payload) {
+      clearMapLayers();
+      const { hub, outbound, inboundOnly, stats } = payload;
+
+      const footerTitle = document.getElementById('routes-footer-title');
+      const footerMeta = document.getElementById('routes-footer-meta');
+      const legend = document.getElementById('routes-legend');
+
+      if (footerTitle) footerTitle.textContent = `${hub.city} (${hub.code}) — ${hub.name}`;
+      if (footerMeta) footerMeta.textContent = `${stats.outboundCount} nonstop spokes outbound, ${stats.inboundCount} inbound-only spokes`;
+      if (legend) legend.hidden = false;
+
+      const boundsGroup = [];
+
+      // Draw Hub Marker
+      if (hub.lat && hub.lng) {
+        const hubMarker = L.circleMarker([hub.lat, hub.lng], {
+          radius: 9,
+          color: '#DC2626',
+          fillColor: '#EF4444',
+          fillOpacity: 0.9,
+          weight: 2
+        }).addTo(map);
+        hubMarker.bindTooltip(`Selected Hub: ${hub.city} (${hub.code})`, { permanent: true, direction: 'top', className: 'hub-tooltip' });
+        activeMarkers.push(hubMarker);
+        boundsGroup.push([hub.lat, hub.lng]);
+      }
+
+      const showOut = document.getElementById('toggle-layer-out')?.checked !== false;
+      const showIn = document.getElementById('toggle-layer-in')?.checked !== false;
+
+      // Draw Outbound Spokes
+      if (showOut) {
+        outbound.forEach(dest => {
+          if (dest.lat && dest.lng && hub.lat && hub.lng) {
+            const line = L.polyline([[hub.lat, hub.lng], [dest.lat, dest.lng]], {
+              color: '#2E7D32',
+              weight: 1.5,
+              opacity: 0.5
+            }).addTo(map);
+            
+            line.on('mouseover', () => line.setStyle({ weight: 3, opacity: 0.8, color: '#C96342' }));
+            line.on('mouseout', () => line.setStyle({ weight: 1.5, opacity: 0.5, color: '#2E7D32' }));
+            activeLines.push(line);
+
+            const marker = L.circleMarker([dest.lat, dest.lng], {
+              radius: 5.5,
+              color: '#2E7D32',
+              fillColor: '#4CAF50',
+              fillOpacity: 0.8,
+              weight: 1.5
+            }).addTo(map);
+
+            const popupHtml = `
+              <div style="font-family:'Outfit',sans-serif;font-size:13px;padding:2px;">
+                <strong>${dest.city} (${dest.code})</strong><br>
+                Nonstop from ${hub.code}<br>
+                <a href="cheapest.html?origin=${hub.code}&destination=${dest.code}" style="color:#C96342;font-weight:600;text-decoration:none;margin-top:6px;display:inline-block;">Find Cheapest Month Fares →</a>
+              </div>
+            `;
+            marker.bindPopup(popupHtml);
+            marker.bindTooltip(`${dest.city} (${dest.code})`, { direction: 'top', opacity: 0.9 });
+            activeMarkers.push(marker);
+            boundsGroup.push([dest.lat, dest.lng]);
+          }
+        });
+      }
+
+      // Draw Inbound Only Spokes
+      if (showIn) {
+        inboundOnly.forEach(dest => {
+          if (dest.lat && dest.lng && hub.lat && hub.lng) {
+            const line = L.polyline([[dest.lat, dest.lng], [hub.lat, hub.lng]], {
+              color: '#C96342',
+              weight: 1.5,
+              opacity: 0.5,
+              dashArray: '4, 4'
+            }).addTo(map);
+
+            line.on('mouseover', () => line.setStyle({ weight: 3, opacity: 0.8 }));
+            line.on('mouseout', () => line.setStyle({ weight: 1.5, opacity: 0.5 }));
+            activeLines.push(line);
+
+            const marker = L.circleMarker([dest.lat, dest.lng], {
+              radius: 4.5,
+              color: '#C96342',
+              fillColor: '#E88261',
+              fillOpacity: 0.7,
+              weight: 1.5
+            }).addTo(map);
+
+            const popupHtml = `
+              <div style="font-family:'Outfit',sans-serif;font-size:13px;padding:2px;">
+                <strong>${dest.city} (${dest.code})</strong><br>
+                Inbound to ${hub.code} only<br>
+                <a href="cheapest.html?origin=${dest.code}&destination=${hub.code}" style="color:#C96342;font-weight:600;text-decoration:none;margin-top:6px;display:inline-block;">Find Inbound Fares →</a>
+              </div>
+            `;
+            marker.bindPopup(popupHtml);
+            marker.bindTooltip(`${dest.city} (${dest.code})`, { direction: 'top', opacity: 0.9 });
+            activeMarkers.push(marker);
+            boundsGroup.push([dest.lat, dest.lng]);
+          }
+        });
+      }
+
+      if (boundsGroup.length > 0) {
+        map.fitBounds(L.latLngBounds(boundsGroup), { padding: [30, 30], maxZoom: 6 });
+      }
+
+      renderSidebarLists(payload);
+    }
+
+    function renderSidebarLists(payload) {
+      const { hub, outbound, inboundOnly } = payload;
+
+      const outList = document.getElementById('routes-list-out');
+      const inList = document.getElementById('routes-list-in');
+      const outCount = document.getElementById('routes-count-out');
+      const inCount = document.getElementById('routes-count-in');
+
+      const filterVal = document.getElementById('routes-list-filter')?.value.trim().toLowerCase() || '';
+
+      const filterApts = (list) => {
+        if (!filterVal) return list;
+        return list.filter(a =>
+          a.code.toLowerCase().includes(filterVal) ||
+          (a.city && a.city.toLowerCase().includes(filterVal)) ||
+          (a.name && a.name.toLowerCase().includes(filterVal))
+        );
+      };
+
+      const filteredOut = filterApts(outbound);
+      const filteredIn = filterApts(inboundOnly);
+
+      if (outCount) outCount.textContent = filteredOut.length;
+      if (inCount) inCount.textContent = filteredIn.length;
+
+      const buildItemHtml = (dest, isInbound) => {
+        const originVal = isInbound ? dest.code : hub.code;
+        const destVal = isInbound ? hub.code : dest.code;
+        return `
+          <li class="routes-airport-item" data-code="${dest.code}">
+            <button class="routes-airport-focus" type="button" onclick="focusAirport('${dest.code}', ${dest.lat}, ${dest.lng})">
+              <div class="routes-airport-item__code">${dest.code}</div>
+              <div class="routes-airport-item__city">${dest.city} - ${dest.name}</div>
+            </button>
+            <a class="routes-fares-link" href="cheapest.html?origin=${originVal}&destination=${destVal}">Find Fares</a>
+          </li>
+        `;
+      };
+
+      if (outList) outList.innerHTML = filteredOut.map(a => buildItemHtml(a, false)).join('');
+      if (inList) inList.innerHTML = filteredIn.map(a => buildItemHtml(a, true)).join('');
+    }
+
+    // Bind event listeners
+    const loadBtn = document.getElementById('route-load-btn');
+    if (loadBtn) {
+      loadBtn.addEventListener('click', () => {
+        const input = document.getElementById('route-origin-input');
+        if (input) loadHubRoutes(input.value);
+      });
+    }
+
+    const input = document.getElementById('route-origin-input');
+    if (input) {
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') loadHubRoutes(input.value);
+      });
+    }
+
+    const filterInput = document.getElementById('routes-list-filter');
+    if (filterInput) {
+      filterInput.addEventListener('input', () => {
+        if (window.lastRoutesPayload) {
+          renderSidebarLists(window.lastRoutesPayload);
+        }
+      });
+    }
+
+    ['toggle-layer-out', 'toggle-layer-in'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('change', () => {
+          if (window.lastRoutesPayload) renderRoutesMap(window.lastRoutesPayload);
+        });
+      }
+    });
+
+    const clearBtn = document.getElementById('routes-clear-btn');
+    if (clearBtn) {
+      clearBtn.addEventListener('click', () => {
+        const input = document.getElementById('route-origin-input');
+        if (input) input.value = '';
+        selectedHub = null;
+        window.lastRoutesPayload = null;
+        drawOverviewMap();
+        map.setView([39.8283, -98.5795], 4);
+        
+        const footerTitle = document.getElementById('routes-footer-title');
+        const footerMeta = document.getElementById('routes-footer-meta');
+        const legend = document.getElementById('routes-legend');
+        if (footerTitle) footerTitle.textContent = 'All Frontier Stations';
+        if (footerMeta) footerMeta.textContent = `Click any station dot to load its nonstop spoke network.`;
+        if (legend) legend.hidden = true;
+        
+        if (document.getElementById('routes-list-out')) document.getElementById('routes-list-out').innerHTML = '';
+        if (document.getElementById('routes-list-in')) document.getElementById('routes-list-in').innerHTML = '';
+        if (document.getElementById('routes-count-out')) document.getElementById('routes-count-out').textContent = '0';
+        if (document.getElementById('routes-count-in')) document.getElementById('routes-count-in').textContent = '0';
+      });
+    }
+
+    // Load initial data
+    fetch('/api/frontier-airports')
+      .then(r => r.json())
+      .then(data => {
+        allAirports = data.airports || [];
+        allAirports.forEach(a => airportsMap.set(a.code, a));
+
+        const dl = document.getElementById('frontier-airport-list');
+        if (dl) {
+          dl.innerHTML = allAirports.map(a => `
+            <option value="${a.code}">${a.city || ''} (${a.code}) - ${a.name || ''}</option>
+          `).join('');
+        }
+
+        drawOverviewMap();
+        loadHubRoutes('DEN');
+        if (input) input.value = 'DEN';
+      })
+      .catch(err => {
+        console.error('Failed to load airports:', err);
+        showError('Failed to load airport autocomplete list.');
+      });
+  });
+}

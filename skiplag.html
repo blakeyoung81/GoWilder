@@ -77,12 +77,11 @@
 
         /* Search form card */
         .skiplag-search-card {
-            background: var(--panel-glass);
-            border: 1px solid var(--border-glass);
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
             border-radius: 20px;
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
             padding: 24px;
+            box-shadow: var(--shadow-md);
         }
         .skiplag-form {
             display: flex;
@@ -173,14 +172,15 @@
 
         /* Summary banner */
         .skiplag-summary {
-            background: var(--panel-glass);
-            border: 1px solid var(--border-glass);
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
             border-radius: 14px;
             padding: 16px 20px;
             display: flex;
             align-items: center;
             gap: 16px;
             flex-wrap: wrap;
+            box-shadow: var(--shadow-sm);
             animation: fadeIn 0.3s ease-out;
         }
         .skiplag-summary-stat {
@@ -279,29 +279,30 @@
 
         /* Flight result cards */
         .sl-flight-card {
-            background: rgba(255,255,255,0.65);
-            border: 1px solid rgba(0,0,0,0.06);
-            border-radius: 12px;
-            padding: 16px 18px;
+            background: #ffffff;
+            border: 1px solid var(--border-subtle);
+            border-radius: var(--radius-md);
+            padding: 18px 22px;
             display: flex;
             align-items: center;
-            gap: 16px;
-            transition: var(--transition-smooth);
+            gap: 20px;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
             flex-wrap: wrap;
         }
         .sl-flight-card:hover {
-            background: #ffffff;
-            border-color: rgba(0,0,0,0.12);
-            transform: translateY(-1px);
-            box-shadow: 0 8px 24px rgba(0,0,0,0.05);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--primary-light);
         }
         .sl-flight-card.sl-savings-card {
-            border-color: rgba(46, 160, 67, 0.3);
-            box-shadow: 0 2px 10px rgba(46, 160, 67, 0.04);
+            border-color: rgba(46, 160, 67, 0.35);
+            background: linear-gradient(180deg, rgba(46, 160, 67, 0.02), #ffffff 80px);
+            box-shadow: 0 4px 12px rgba(46, 160, 67, 0.04);
         }
         .sl-flight-card.sl-savings-card:hover {
-            border-color: rgba(46, 160, 67, 0.5);
-            box-shadow: 0 6px 20px rgba(46, 160, 67, 0.08);
+            border-color: #2ea043;
+            box-shadow: 0 16px 40px rgba(46, 160, 67, 0.12);
         }
 
         .sl-card-price {

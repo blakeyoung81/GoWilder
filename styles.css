@@ -84,10 +84,8 @@ input:focus-visible,
 
 /* Utilities */
 .glass-panel {
-    background: var(--bg-glass);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid var(--border-glass);
+    background: #ffffff;
+    border: 1px solid var(--border-subtle);
     box-shadow: var(--shadow-sm);
 }
 
