@@ -2815,3 +2815,80 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .planner-md .planner-table tbody tr:last-child td { border-bottom: 0; }
 .planner-md .planner-table tbody tr:last-child td { font-weight: 700; }
 .planner-md .planner-table td:first-child, .planner-md .planner-table th:first-child { white-space: normal; }
+
+/* ============================================================================
+   GoWilder UI v3 — feature-grid landing, result availability chips, declutter
+   ========================================================================== */
+
+/* Make is-hidden a universal, reliable hide (was only defined per-element). */
+.is-hidden { display: none !important; }
+
+/* --- Sidebar header (replaces the old promo banners) --- */
+.sidebar-head { padding: 2px 2px 4px; }
+.sidebar-head__title { font-family: var(--font-header); font-size: 1.15rem; font-weight: 800; color: var(--gw-ink); letter-spacing: -.01em; }
+.sidebar-head__sub { margin-top: 4px; font-size: .85rem; line-height: 1.5; color: var(--text-muted); }
+.sidebar-head__sub a { color: var(--gw-green); font-weight: 700; text-decoration: none; }
+.sidebar-head__sub a:hover { text-decoration: underline; }
+
+/* --- Feature-grid landing (default state of the results panel) --- */
+.home-landing { max-width: 960px; margin: 0 auto; padding: 10px 2px 32px; animation: gwMsgIn .4s ease both; }
+.landing-hero { text-align: center; max-width: 680px; margin: 12px auto 26px; }
+.landing-eyebrow {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 13px; border-radius: 999px; margin-bottom: 16px;
+    font-size: .74rem; font-weight: 800; text-transform: uppercase; letter-spacing: .4px;
+    color: var(--gw-green); background: var(--gw-green-soft); border: 1px solid rgba(31,93,58,.18);
+}
+.landing-eyebrow i { font-size: 13px; }
+.landing-title {
+    font-family: var(--font-header); font-weight: 800; line-height: 1.1; letter-spacing: -.025em;
+    font-size: clamp(1.8rem, 4.2vw, 2.9rem); color: var(--gw-ink);
+}
+.landing-title span { color: var(--primary); }
+.landing-sub { margin: 14px auto 0; max-width: 60ch; font-size: 1rem; line-height: 1.6; color: var(--text-muted); }
+
+.feature-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.feature-tile {
+    display: flex; align-items: flex-start; gap: 14px; text-decoration: none;
+    padding: 18px; border-radius: 16px; background: #fff;
+    border: 1px solid var(--gw-line); box-shadow: var(--gw-shadow-card);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    position: relative;
+}
+.feature-tile:hover { transform: translateY(-3px); border-color: rgba(31,93,58,.28); box-shadow: var(--gw-shadow-pop); }
+.feature-ic {
+    flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
+    background: var(--gw-green-soft); color: var(--gw-green); font-size: 22px;
+}
+.feature-body h3 { font-family: var(--font-header); font-size: 1.02rem; font-weight: 800; color: var(--gw-ink); display: flex; align-items: center; gap: 8px; }
+.feature-body p { margin-top: 4px; font-size: .86rem; line-height: 1.5; color: var(--text-muted); }
+.feature-badge { font-size: .58rem; font-weight: 800; letter-spacing: .5px; padding: 2px 7px; border-radius: 999px; background: var(--primary); color: #fff; }
+.feature-go { position: absolute; top: 16px; right: 16px; color: var(--gw-green); opacity: .5; transition: opacity .18s, transform .18s; }
+.feature-tile:hover .feature-go { opacity: 1; transform: translateX(3px); }
+
+/* Hero tile spans the full row and gets the terracotta treatment. */
+.feature-tile--hero {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, #fff, #fbf3ef);
+    border-color: rgba(201,99,66,.28);
+    padding: 22px;
+}
+.feature-tile--hero .feature-ic { width: 52px; height: 52px; font-size: 26px; background: var(--primary); color: #fff; box-shadow: 0 8px 20px -8px var(--primary-glow); }
+.feature-tile--hero .feature-body h3 { font-size: 1.2rem; }
+.feature-tile--hero .feature-body p { font-size: .92rem; max-width: 62ch; }
+
+.landing-perks { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px 22px; margin-top: 26px; }
+.landing-perk { display: inline-flex; align-items: center; gap: 7px; font-size: .82rem; font-weight: 600; color: var(--text-muted); }
+.landing-perk i { color: var(--gw-green); font-size: 16px; }
+
+/* --- Result-card availability strip (GoWild fare + seats when present) --- */
+.card-availability { display: flex; flex-wrap: wrap; gap: 7px; padding: 0 16px 12px; }
+.avail-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px; font-size: .74rem; font-weight: 700;
+    background: #f4f5f2; color: var(--text-muted); border: 1px solid var(--gw-line);
+}
+.avail-chip i { font-size: 13px; }
+.avail-chip.avail-gowild { background: rgba(199,123,48,.10); color: var(--gw-amber); border-color: rgba(199,123,48,.22); }
+.avail-chip.avail-gowild.is-on { background: var(--gw-green-soft); color: var(--gw-green); border-color: rgba(31,93,58,.22); }
+.avail-chip.avail-low { background: rgba(211,47,47,.08); color: var(--color-error); border-color: rgba(211,47,47,.2); }

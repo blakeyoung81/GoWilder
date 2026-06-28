@@ -186,33 +186,10 @@
 
         <!-- Sidebar / Filter Panel -->
         <aside class="sidebar">
-            
-            <!-- Cheapest Month Banner -->
-            <div class="premium-banner banner-ai">
-                <div class="banner-content">
-                    <div class="icon-wrap">
-                        <i class="ph-fill ph-calendar-heart"></i>
-                    </div>
-                    <div class="banner-text">
-                        <h4>Cheapest flights for the upcoming month</h4>
-                        <p>Sweep every day to one destination, ranked by price with a calendar heatmap.</p>
-                    </div>
-                </div>
-                <a class="btn-upgrade-small" href="cheapest.html" style="text-decoration:none;">Open →</a>
-            </div>
 
-            <!-- AI Banner -->
-            <div class="premium-banner banner-ai" style="margin-top:10px;">
-                <div class="banner-content">
-                    <div class="icon-wrap">
-                        <i class="ph-fill ph-sparkle"></i>
-                    </div>
-                    <div class="banner-text">
-                        <h4>✨ Smart dates — free</h4>
-                        <p>Open Trip Planner to rank the best days for your destination &amp; route</p>
-                    </div>
-                </div>
-                <button type="button" class="btn-upgrade-small" data-open-planner>Open planner →</button>
+            <div class="sidebar-head">
+                <h2 class="sidebar-head__title">Search flights</h2>
+                <p class="sidebar-head__sub">Pick a date and sweep every destination at once — or let the <a href="index.html?view=planner" data-nav="planner">AI plan it</a>.</p>
             </div>
 
             <!-- Search Configuration -->
@@ -273,24 +250,79 @@
 
         <!-- Flight Results Area -->
         <section class="results-area">
-            
-            <div class="results-header glass-panel">
-                <div class="header-main">
-                    <p class="results-eyebrow">Frontier · GoWild-aware snapshot</p>
-                    <h2>Available flights</h2>
-                    <p id="results-context">Showing destinations from XNA • select a date to search</p>
+
+            <!-- Default landing: hero + feature grid (replaced by results on search) -->
+            <div class="home-landing" id="home-landing">
+                <div class="landing-hero">
+                    <span class="landing-eyebrow"><i class="ph-fill ph-lightning" aria-hidden="true"></i> Built for the Frontier GoWild! Pass</span>
+                    <h1 class="landing-title">Go anywhere cheap. <span>Let the AI find the way.</span></h1>
+                    <p class="landing-sub">Search real Frontier fares, chain GoWild legs across the country, skiplag the savings, and let the AI Trip Architect plan the cheapest route — to anywhere, or back home.</p>
                 </div>
-                
-                <div class="filters-scroll">
-                    <button class="filter-chip"><span class="label">Stops</span> <span class="value">Any</span> <i class="ph-bold ph-caret-down"></i></button>
-                    <button class="filter-chip"><span class="label">Price</span> <span class="value">Any</span> <i class="ph-bold ph-caret-down"></i></button>
-                    <button class="filter-chip"><span class="label">Points</span> <span class="value">Any</span> <i class="ph-bold ph-caret-down"></i></button>
-                    <button class="filter-chip"><span class="label">Sort</span> <span class="value">Price</span> <i class="ph-bold ph-caret-down"></i></button>
+
+                <div class="feature-grid">
+                    <a class="feature-tile feature-tile--hero" href="index.html?view=planner" data-nav="planner">
+                        <div class="feature-ic"><i class="ph-fill ph-sparkle" aria-hidden="true"></i></div>
+                        <div class="feature-body">
+                            <h3>AI Trip Architect <span class="feature-badge">AI</span></h3>
+                            <p>Describe any trip — it prices real fares, chains GoWild legs through hubs, checks skiplag, and hands you a ranked plan.</p>
+                        </div>
+                        <i class="ph ph-arrow-right feature-go" aria-hidden="true"></i>
+                    </a>
+
+                    <a class="feature-tile" href="cheapest.html">
+                        <div class="feature-ic"><i class="ph-fill ph-calendar-heart" aria-hidden="true"></i></div>
+                        <div class="feature-body"><h3>Cheapest Month</h3><p>Every day to one destination, ranked by price on a calendar heatmap.</p></div>
+                    </a>
+
+                    <a class="feature-tile" href="routes.html">
+                        <div class="feature-ic"><i class="ph-fill ph-map-trifold" aria-hidden="true"></i></div>
+                        <div class="feature-body"><h3>Interactive Route Map</h3><p>See Frontier's whole nonstop network on a live map — tap any city.</p></div>
+                    </a>
+
+                    <a class="feature-tile" href="skiplag.html">
+                        <div class="feature-ic"><i class="ph-fill ph-detective" aria-hidden="true"></i></div>
+                        <div class="feature-body"><h3>Skiplag Finder</h3><p>Hidden-city tickets — book past your stop and get off early for less.</p></div>
+                    </a>
+
+                    <a class="feature-tile" href="stay-the-night.html">
+                        <div class="feature-ic"><i class="ph-fill ph-moon-stars" aria-hidden="true"></i></div>
+                        <div class="feature-body"><h3>Stay the Night</h3><p>Turn a long layover into a free mini-trip in a city you'd enjoy.</p></div>
+                    </a>
+
+                    <a class="feature-tile" href="gowild.html">
+                        <div class="feature-ic"><i class="ph-fill ph-lightning" aria-hidden="true"></i></div>
+                        <div class="feature-body"><h3>GoWild Library</h3><p>Browse live GoWild-eligible fares across every route we've swept.</p></div>
+                    </a>
+                </div>
+
+                <div class="landing-perks">
+                    <span class="landing-perk"><i class="ph ph-infinity" aria-hidden="true"></i> Unlimited searches</span>
+                    <span class="landing-perk"><i class="ph ph-arrows-left-right" aria-hidden="true"></i> Inbound &amp; return search</span>
+                    <span class="landing-perk"><i class="ph ph-lightning" aria-hidden="true"></i> Live GoWild fares</span>
+                    <span class="landing-perk"><i class="ph ph-money" aria-hidden="true"></i> Always free</span>
                 </div>
             </div>
 
-            <div class="flights-grid" id="flights-container" aria-live="polite"></div>
-            
+            <!-- Live results (hidden until a search runs) -->
+            <div class="results-live is-hidden" id="results-live">
+                <div class="results-header glass-panel">
+                    <div class="header-main">
+                        <p class="results-eyebrow">Frontier · GoWild-aware snapshot</p>
+                        <h2>Available flights</h2>
+                        <p id="results-context">Showing destinations from XNA • select a date to search</p>
+                    </div>
+
+                    <div class="filters-scroll">
+                        <button class="filter-chip"><span class="label">Stops</span> <span class="value">Any</span> <i class="ph-bold ph-caret-down"></i></button>
+                        <button class="filter-chip"><span class="label">Price</span> <span class="value">Any</span> <i class="ph-bold ph-caret-down"></i></button>
+                        <button class="filter-chip"><span class="label">Points</span> <span class="value">Any</span> <i class="ph-bold ph-caret-down"></i></button>
+                        <button class="filter-chip"><span class="label">Sort</span> <span class="value">Price</span> <i class="ph-bold ph-caret-down"></i></button>
+                    </div>
+                </div>
+
+                <div class="flights-grid" id="flights-container" aria-live="polite"></div>
+            </div>
+
         </section>
 
     </main>

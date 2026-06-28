@@ -923,6 +923,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const arrAirport = flightDirection === 'inbound' ? origin : destInfo.code;
         const bookUrl = frontierBookingUrl(depAirport, arrAirport, selectedDateIso);
 
+        /* Availability strip — real, GoWild-Pass-relevant signals. Frontier's
+           public fare data doesn't expose live seat counts (they live in the
+           booking flow), so we surface the GoWild fare + whether it's bookable
+           yet, and a "seats left" badge only if a count is actually present. */
+        const gwFare = Number(flight.goWildFare);
+        const seats = flight.isGoWild ? Number(flight.goWildSeatsRemaining) : Number(flight.standardSeatsRemaining);
+        const availBits = [];
+        // Only show the GoWild fare (the signal a pass holder cares about) when it
+        // differs from the headline price — the price box already shows the main fare.
+        if (Number.isFinite(gwFare) && gwFare > 0 && !flight.isGoWild) {
+            availBits.push(
+                flight.goWildBookable
+                    ? `<span class="avail-chip avail-gowild is-on"><i class="ph-fill ph-lightning"></i> GoWild $${Math.round(gwFare)} · bookable now</span>`
+                    : `<span class="avail-chip avail-gowild"><i class="ph ph-lightning"></i> GoWild $${Math.round(gwFare)} · opens near departure</span>`
+            );
+        }
+        if (Number.isFinite(seats) && seats > 0) {
+            availBits.push(`<span class="avail-chip ${seats <= 4 ? 'avail-low' : ''}"><i class="ph ph-armchair"></i> ${seats} seat${seats === 1 ? '' : 's'} left</span>`);
+        }
+        const availStrip = availBits.length ? `<div class="card-availability">${availBits.join('')}</div>` : '';
+
         card.innerHTML = `
             <div class="card-summary" onclick="toggleLegs('${cardId}')">
                 <div class="card-left">
@@ -949,6 +970,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     <i class="ph ph-caret-down expand-arrow" id="arrow-${cardId}"></i>
                 </div>
             </div>
+            ${availStrip}
             <div class="card-details-drawer" id="legs-${cardId}">
                 <div class="details-inner">
                     ${renderLegsHtml(flight.legs)}
@@ -1037,6 +1059,10 @@ document.addEventListener('DOMContentLoaded', () => {
     async function handleSearch() {
         const origin = (originInput && originInput.value.trim().toUpperCase()) || 'XNA';
         const dateStr = selectedDateIso || toLocalISODate(new Date());
+
+        // Swap the feature-grid landing out for the live results region.
+        document.getElementById('home-landing')?.classList.add('is-hidden');
+        document.getElementById('results-live')?.classList.remove('is-hidden');
 
         if (!dateStr) {
             showGridState(container, '<strong>Pick a travel date first.</strong>', '');
