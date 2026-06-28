@@ -204,14 +204,35 @@ function renderPlannerMarkdown(md) {
         .replace(/`([^`]+)`/g, '<code>$1</code>');
 
     const lines = String(md || '').replace(/\r/g, '').split('\n');
+    const cells = row => row.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+    const isTableSep = s => /^\s*\|?[\s:|-]*-[\s:|-]*\|?\s*$/.test(s) && s.includes('-');
+
     let html = '';
     let list = null; // 'ul' | 'ol'
     const closeList = () => { if (list) { html += `</${list}>`; list = null; } };
 
-    for (const raw of lines) {
+    for (let i = 0; i < lines.length; i++) {
+        const raw = lines[i];
         const line = raw.replace(/\s+$/, '');
         if (!line.trim()) { closeList(); continue; }
         let m;
+
+        // GFM table: a "| … |" header row immediately followed by a "|---|---|" separator.
+        if (/^\s*\|.*\|\s*$/.test(line) && i + 1 < lines.length && isTableSep(lines[i + 1])) {
+            closeList();
+            const head = cells(line);
+            let body = '';
+            i += 2; // skip header + separator
+            while (i < lines.length && /^\s*\|.*\|\s*$/.test(lines[i])) {
+                const cs = cells(lines[i]);
+                body += '<tr>' + head.map((_, ci) => `<td>${inline(cs[ci] || '')}</td>`).join('') + '</tr>';
+                i++;
+            }
+            i--; // step back; loop will increment
+            html += `<div class="planner-table-wrap"><table class="planner-table"><thead><tr>${head.map(h => `<th>${inline(h)}</th>`).join('')}</tr></thead><tbody>${body}</tbody></table></div>`;
+            continue;
+        }
+
         if ((m = /^(#{1,4})\s+(.*)$/.exec(line))) {
             closeList();
             const lvl = Math.min(m[1].length + 1, 5);

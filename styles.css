@@ -2806,3 +2806,12 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 /* The legacy heuristic "followup" chips referenced the old planner model; the AI
    planner is conversational, so hide them for a cleaner chat surface. */
 .planner-followups { display: none !important; }
+
+/* --- Markdown tables in AI replies (e.g. per-leg fare breakdowns) --- */
+.planner-md .planner-table-wrap { overflow-x: auto; margin: 12px 0; border: 1px solid var(--gw-line); border-radius: 12px; }
+.planner-md .planner-table { width: 100%; border-collapse: collapse; font-size: .86rem; }
+.planner-md .planner-table th, .planner-md .planner-table td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--gw-line); white-space: nowrap; }
+.planner-md .planner-table thead th { background: var(--gw-green-soft); color: var(--gw-green); font-weight: 800; font-size: .76rem; text-transform: uppercase; letter-spacing: .03em; }
+.planner-md .planner-table tbody tr:last-child td { border-bottom: 0; }
+.planner-md .planner-table tbody tr:last-child td { font-weight: 700; }
+.planner-md .planner-table td:first-child, .planner-md .planner-table th:first-child { white-space: normal; }
