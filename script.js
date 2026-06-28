@@ -732,6 +732,13 @@ document.addEventListener('DOMContentLoaded', () => {
         (window.location.hash && window.location.hash.toLowerCase() === '#planner');
     if (openPlannerDeepLink) {
         setActiveView('planner');
+        // Optional ?ask=<prompt> deep-link: prefill the composer (e.g. from a
+        // homepage feature tile). The user reviews it and hits send.
+        const ask = new URLSearchParams(window.location.search).get('ask');
+        if (ask) {
+            const comp = document.getElementById('planner-composer-input');
+            if (comp) comp.value = ask.slice(0, 500);
+        }
     }
 
     const container = document.getElementById('flights-container');
@@ -1323,9 +1330,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function plannerWelcomeHtml() {
         const examples = [
+            { emoji: '🗺️', label: 'Turn a trip home into a GoWild adventure (fun detours)', prompt: "I have a Frontier GoWild pass. Turn my trip from Orlando (MCO) home to XNA into a fun multi-city adventure — show creative routings (a beach stop, a night in Vegas, etc.), the GoWild fare per leg, and how much extra each detour costs vs. going straight home." },
             { emoji: '🗽', label: 'Cheapest weekend MCO → NYC in July (try LGA & EWR)', prompt: "What's the cheapest weekend to fly from Orlando (MCO) to the New York City area in July 2026? Compare LGA and EWR, not just JFK." },
             { emoji: '🏖️', label: 'A cheap warm getaway from Orlando, flexible dates', prompt: "Find me the cheapest warm-weather long-weekend getaway from Orlando (MCO) in July 2026. I'm flexible on dates and open to a cheap connection or an overnight if it saves real money. Give me 2–3 ranked options." },
-            { emoji: '⚡', label: 'Where can my GoWild pass take me from Denver?', prompt: "I have a Frontier GoWild pass and fly out of Denver (DEN). Where can I go cheapest for a long weekend next month? Show me the best GoWild fares and dates." },
         ];
         const cards = examples.map(e =>
             `<button type="button" class="planner-example" data-prompt="${escapeHtml(e.prompt)}">

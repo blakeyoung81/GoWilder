@@ -2892,3 +2892,8 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .avail-chip.avail-gowild { background: rgba(199,123,48,.10); color: var(--gw-amber); border-color: rgba(199,123,48,.22); }
 .avail-chip.avail-gowild.is-on { background: var(--gw-green-soft); color: var(--gw-green); border-color: rgba(31,93,58,.22); }
 .avail-chip.avail-low { background: rgba(211,47,47,.08); color: var(--color-error); border-color: rgba(211,47,47,.2); }
+
+/* --- "GoWild Adventures" accent feature tile --- */
+.feature-tile--accent { border-color: rgba(31,93,58,.30); background: linear-gradient(135deg, #ffffff, #f0f7f2); }
+.feature-tile--accent .feature-ic { background: var(--gw-green); color: #fff; box-shadow: 0 8px 20px -10px rgba(31,93,58,.6); }
+.feature-badge--new { background: var(--gw-green); }
