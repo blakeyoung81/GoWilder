@@ -1,3 +1,22 @@
+/* Local dev convenience: load .env.local (gitignored) so `npm start` picks up
+   ANTHROPIC_API_KEY etc. without a dotenv dependency. On Vercel, env vars are
+   injected by the platform and .env.local is never deployed. */
+if (!process.env.VERCEL) {
+    try {
+        const fsBoot = require('fs');
+        const pathBoot = require('path');
+        const envFile = pathBoot.join(__dirname, '.env.local');
+        if (fsBoot.existsSync(envFile)) {
+            for (const line of fsBoot.readFileSync(envFile, 'utf8').split('\n')) {
+                const m = /^\s*([A-Za-z0-9_]+)\s*=\s*(.*)\s*$/.exec(line);
+                if (m && process.env[m[1]] === undefined) {
+                    process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+                }
+            }
+        }
+    } catch { /* ignore */ }
+}
+
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
@@ -12,6 +31,7 @@ const { createGoWildCrawler } = require('./lib/gowildCrawler');
 const { createCheapestMonthService, MAX_DAYS } = require('./lib/gowildCheapestMonth');
 const { createMultiAirlineService } = require('./lib/multiAirlineService');
 const { normalizeAirlineCode } = require('./lib/letsfgClient');
+const { createTripPlanner } = require('./lib/tripPlanner');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -42,8 +62,10 @@ const multiAirline = createMultiAirlineService(store);
  * `/api/compare-airlines` endpoint instead.
  */
 const cheapestMonth = createCheapestMonthService(cache);
+const tripPlanner = createTripPlanner({ cache, cheapestMonth, routesModel: frontierRoutesModel });
 
 app.use(cors({ origin: true }));
+app.use(express.json({ limit: '1mb' }));
 
 const staticRoot = path.join(__dirname);
 app.use(express.static(staticRoot));
@@ -134,6 +156,60 @@ app.get('/api/search', async (req, res) => {
 app.post('/api/search/cache/clear', (req, res) => {
     clearFrontierCache();
     res.json({ ok: true });
+});
+
+/**
+ * POST /api/plan — AI Trip Architect (SSE).
+ *   Body: { messages: [{role:'user'|'assistant', content:string}], context?: { origin } }
+ *   Streams: event:delta {text} · event:tool {name,input} · event:tool_result
+ *            {name,ok,summary} · event:done {text} · event:error {message}
+ */
+app.post('/api/plan', async (req, res) => {
+    const body = req.body || {};
+    const rawMessages = Array.isArray(body.messages) ? body.messages : null;
+    if (!rawMessages || !rawMessages.length) {
+        return res.status(400).json({ error: 'messages[] is required' });
+    }
+    // Sanitize to {role, content:string} turns; the agent adds tool turns itself.
+    const messages = rawMessages
+        .filter(m => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
+        .map(m => ({ role: m.role, content: m.content }))
+        .slice(-20);
+    if (!messages.length || messages[messages.length - 1].role !== 'user') {
+        return res.status(400).json({ error: 'conversation must end with a user message' });
+    }
+
+    res.set({
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache, no-transform',
+        Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
+    });
+    res.flushHeaders?.();
+
+    let closed = false;
+    const send = (event, data) => {
+        if (closed) return;
+        res.write(`event: ${event}\n`);
+        res.write(`data: ${JSON.stringify(data)}\n\n`);
+    };
+    const ac = new AbortController();
+    // Use the RESPONSE close (real client disconnect). req 'close' fires as soon
+    // as express.json() finishes reading the POST body, which would abort us
+    // immediately.
+    res.on('close', () => { closed = true; ac.abort(); });
+
+    const origin = body.context && body.context.origin
+        ? String(body.context.origin).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3)
+        : null;
+
+    try {
+        await tripPlanner.runPlan({ messages, context: { origin }, send, signal: ac.signal });
+    } catch (err) {
+        send('error', { message: err && err.message ? err.message : 'Planner failed.' });
+    } finally {
+        if (!closed) res.end();
+    }
 });
 
 function cleanIata(raw) {

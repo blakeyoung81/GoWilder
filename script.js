@@ -190,6 +190,50 @@ function escapeHtml(s) {
     return d.innerHTML;
 }
 
+/**
+ * Tiny, safe Markdown → HTML renderer for the AI planner's replies. Escapes
+ * first (the content is our own model output, but we never trust-by-default),
+ * then applies headings, bold/italic, inline code, links, bullet/numbered
+ * lists, rules, and paragraphs. Intentionally small — not a full CommonMark.
+ */
+function renderPlannerMarkdown(md) {
+    const inline = txt => escapeHtml(txt)
+        .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+        .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+        .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>');
+
+    const lines = String(md || '').replace(/\r/g, '').split('\n');
+    let html = '';
+    let list = null; // 'ul' | 'ol'
+    const closeList = () => { if (list) { html += `</${list}>`; list = null; } };
+
+    for (const raw of lines) {
+        const line = raw.replace(/\s+$/, '');
+        if (!line.trim()) { closeList(); continue; }
+        let m;
+        if ((m = /^(#{1,4})\s+(.*)$/.exec(line))) {
+            closeList();
+            const lvl = Math.min(m[1].length + 1, 5);
+            html += `<h${lvl}>${inline(m[2])}</h${lvl}>`;
+        } else if (/^(---+|\*\*\*+|___+)$/.test(line.trim())) {
+            closeList();
+            html += '<hr>';
+        } else if ((m = /^\s*[-*•]\s+(.*)$/.exec(line))) {
+            if (list !== 'ul') { closeList(); html += '<ul>'; list = 'ul'; }
+            html += `<li>${inline(m[1])}</li>`;
+        } else if ((m = /^\s*\d+[.)]\s+(.*)$/.exec(line))) {
+            if (list !== 'ol') { closeList(); html += '<ol>'; list = 'ol'; }
+            html += `<li>${inline(m[1])}</li>`;
+        } else {
+            closeList();
+            html += `<p>${inline(line)}</p>`;
+        }
+    }
+    closeList();
+    return html;
+}
+
 const PLANNER_STORE_KEY = 'gowilder-planner-store-v1';
 
 function frontierBookingUrl(origin, destination, isoDate) {
@@ -1231,18 +1275,49 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function plannerWelcomeHtml() {
+        const examples = [
+            { emoji: '🗽', label: 'Cheapest weekend MCO → NYC in July (try LGA & EWR)', prompt: "What's the cheapest weekend to fly from Orlando (MCO) to the New York City area in July 2026? Compare LGA and EWR, not just JFK." },
+            { emoji: '🏖️', label: 'A cheap warm getaway from Orlando, flexible dates', prompt: "Find me the cheapest warm-weather long-weekend getaway from Orlando (MCO) in July 2026. I'm flexible on dates and open to a cheap connection or an overnight if it saves real money. Give me 2–3 ranked options." },
+            { emoji: '⚡', label: 'Where can my GoWild pass take me from Denver?', prompt: "I have a Frontier GoWild pass and fly out of Denver (DEN). Where can I go cheapest for a long weekend next month? Show me the best GoWild fares and dates." },
+        ];
+        const cards = examples.map(e =>
+            `<button type="button" class="planner-example" data-prompt="${escapeHtml(e.prompt)}">
+                <span class="planner-example__emoji">${e.emoji}</span>
+                <span class="planner-example__label">${escapeHtml(e.label)}</span>
+                <i class="ph ph-arrow-up-right" aria-hidden="true"></i>
+            </button>`
+        ).join('');
         return `
-<div class="planner-msg planner-msg--assistant">
-  <div class="planner-msg-bubble">
-    <div class="planner-assistant-prose">
-      <p><strong>Hi — I’m your trip planner.</strong> Paste a messy itinerary below; I’ll infer airports and dates when possible, show what we searched, then rank departure days using live leg fares.</p>
-      <p>You can tweak hubs and Florida airports under <em>Trip settings</em> before you send.</p>
-    </div>
-  </div>
+<div class="planner-welcome">
+  <div class="planner-welcome__badge"><i class="ph-fill ph-sparkle" aria-hidden="true"></i> AI Trip Architect</div>
+  <h2 class="planner-welcome__title">Tell me where you want to go — I'll find the cheapest way there.</h2>
+  <p class="planner-welcome__sub">I search <strong>real Frontier fares</strong> across whole months, compare nearby metro airports, and build a concrete plan with dates and prices — connections and overnights included. Just describe your trip and how flexible you are.</p>
+  <div class="planner-welcome__examples">${cards}</div>
 </div>`;
     }
 
     function plannerRenderAssistantPayload(payload) {
+        if (payload.ai) {
+            let html = '';
+            if (payload.tools && payload.tools.length) {
+                html += '<div class="planner-tooltrail">';
+                payload.tools.forEach(t => {
+                    const icon = t.status === 'done' ? 'ph-check-circle' : t.status === 'error' ? 'ph-warning-circle' : 'ph-circle-notch ph-spin';
+                    const label = t.status === 'running' ? plannerToolLabel(t) : (t.summary || plannerToolLabel(t));
+                    html += `<div class="planner-toolchip planner-toolchip--${t.status}"><i class="ph ${icon}" aria-hidden="true"></i><span>${escapeHtml(label)}</span></div>`;
+                });
+                html += '</div>';
+            }
+            if (payload.error) {
+                html += `<div class="planner-assistant-prose"><p>${escapeHtml(payload.error)}</p></div>`;
+            } else if (payload.markdown) {
+                html += `<div class="planner-assistant-prose planner-md">${renderPlannerMarkdown(payload.markdown)}</div>`;
+                if (payload.streaming) html += '<span class="planner-caret" aria-hidden="true"></span>';
+            } else if (payload.streaming) {
+                html += `<div class="planner-thinking"><i class="ph ph-spinner ph-spin" aria-hidden="true"></i><span>Planning your trip…</span></div>`;
+            }
+            return html;
+        }
         if (payload.thinking) {
             return `<div class="planner-thinking"><i class="ph ph-spinner ph-spin" aria-hidden="true"></i><span>Scanning fares across your window…</span></div>`;
         }
@@ -1410,13 +1485,13 @@ document.addEventListener('DOMContentLoaded', () => {
     function plannerUpdateToolbar() {
         plannerEnsureConversation();
         const conv = plannerActiveConversation();
-        if (plannerChatTitle) plannerChatTitle.textContent = conv ? conv.title || 'Trip Planner' : 'Trip Planner';
+        if (plannerChatTitle) plannerChatTitle.textContent = conv ? conv.title || 'AI Trip Architect' : 'AI Trip Architect';
         const totalMsgs = conv && conv.messages ? conv.messages.length : 0;
         if (plannerChatSubtitle) {
             plannerChatSubtitle.textContent =
                 totalMsgs === 0
-                    ? 'Paste an itinerary or ask a question — we show searches, fares, and ranked dates.'
-                    : `${totalMsgs} saved message${totalMsgs === 1 ? '' : 's'}`;
+                    ? 'Describe your trip — I plan the cheapest Frontier routing from real fares.'
+                    : `${totalMsgs} message${totalMsgs === 1 ? '' : 's'} in this chat`;
         }
     }
 
@@ -1564,6 +1639,86 @@ document.addEventListener('DOMContentLoaded', () => {
         plannerCloseSidebarMobile();
     }
 
+    let plannerBusy = false;
+
+    function plannerOriginHint() {
+        const el = document.getElementById('planner-origin') || document.getElementById('origin');
+        const raw = (el && el.value) || localStorage.getItem('cm.origin') || '';
+        const code = String(raw).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
+        return code.length === 3 ? code : null;
+    }
+
+    function plannerToolLabel(t) {
+        const i = t.input || {};
+        if (t.name === 'resolve_airports') return `Looking up airports for “${i.query || '…'}”`;
+        if (t.name === 'frontier_destinations') return `Checking nonstops from ${i.origin || '…'}`;
+        if (t.name === 'cheapest_month') return `Scanning ${i.origin || '?'}→${i.destination || '?'} fares`;
+        if (t.name === 'search_day') return `Checking ${i.origin || '?'}→${i.destination || '?'} on ${i.date || '…'}`;
+        return t.name;
+    }
+
+    function plannerHandlePlanEvent(ev, data, payload, onUpdate) {
+        if (ev === 'delta') {
+            payload.markdown += data.text || '';
+            onUpdate();
+        } else if (ev === 'tool') {
+            payload.tools.push({ name: data.name, input: data.input || {}, status: 'running' });
+            onUpdate();
+        } else if (ev === 'tool_result') {
+            const t = [...payload.tools].reverse().find(x => x.name === data.name && x.status === 'running');
+            if (t) {
+                t.status = data.ok ? 'done' : 'error';
+                if (data.summary) t.summary = data.summary;
+            }
+            onUpdate();
+        } else if (ev === 'done') {
+            if (data.text) payload.markdown = data.text;
+            payload.streaming = false;
+            onUpdate();
+        } else if (ev === 'error') {
+            payload.error = data.message || 'The planner hit an error.';
+            payload.streaming = false;
+            onUpdate();
+        }
+    }
+
+    async function plannerStreamPlan(messages, origin, payload, onUpdate) {
+        const res = await fetch('/api/plan', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ messages, context: origin ? { origin } : {} }),
+        });
+        if (!res.ok || !res.body) {
+            let msg = 'The AI planner is unavailable right now.';
+            try { const j = await res.json(); if (j && j.error) msg = j.error; } catch { /* ignore */ }
+            payload.error = msg;
+            payload.streaming = false;
+            onUpdate();
+            return;
+        }
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buf = '';
+        let curEvent = null;
+        while (true) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            buf += decoder.decode(value, { stream: true });
+            let nl;
+            while ((nl = buf.indexOf('\n')) >= 0) {
+                const line = buf.slice(0, nl).replace(/\r$/, '');
+                buf = buf.slice(nl + 1);
+                if (line.startsWith('event: ')) {
+                    curEvent = line.slice(7).trim();
+                } else if (line.startsWith('data: ')) {
+                    let data;
+                    try { data = JSON.parse(line.slice(6)); } catch { continue; }
+                    plannerHandlePlanEvent(curEvent, data, payload, onUpdate);
+                }
+            }
+        }
+    }
+
     async function plannerSubmitUserMessage(text) {
         const trimmed = text.trim();
         if (!trimmed) return;
@@ -1571,31 +1726,54 @@ document.addEventListener('DOMContentLoaded', () => {
         plannerEnsureConversation();
         const conv = plannerActiveConversation();
         if (!conv) return;
+        if (plannerBusy) return;
+        plannerBusy = true;
 
         conv.messages.push({ role: 'user', id: plannerGenId(), text: trimmed });
-        conv.title = plannerTitleFromText(trimmed);
+        if (!conv.title || conv.title === 'New chat') conv.title = plannerTitleFromText(trimmed);
         conv.updatedAt = Date.now();
-        plannerPersistStore();
 
-        const thinkingId = plannerGenId();
-        conv.messages.push({ role: 'assistant', id: thinkingId, payload: { thinking: true } });
+        const aiMsg = {
+            role: 'assistant',
+            id: plannerGenId(),
+            payload: { ai: true, markdown: '', tools: [], streaming: true },
+        };
+        conv.messages.push(aiMsg);
+        plannerPersistStore();
         plannerRenderConversationList();
         plannerRenderChatFeed();
 
-        let payload;
+        // Update only the streaming bubble in place (no full feed re-render per token).
+        const bubbles = plannerFeed ? plannerFeed.querySelectorAll('.planner-msg--assistant .planner-msg-bubble') : [];
+        const bubble = bubbles.length ? bubbles[bubbles.length - 1] : null;
+        const onUpdate = () => {
+            if (bubble) {
+                bubble.innerHTML = plannerRenderAssistantPayload(aiMsg.payload);
+                plannerScrollFeedToBottom();
+            }
+        };
+
+        // Build the conversation history for the API (drop the in-flight bubble).
+        const history = conv.messages
+            .filter(m =>
+                (m.role === 'user' && m.text) ||
+                (m.role === 'assistant' && m.payload && m.payload.ai && m.id !== aiMsg.id && m.payload.markdown)
+            )
+            .map(m => ({ role: m.role, content: m.role === 'user' ? m.text : m.payload.markdown }));
+
         try {
-            payload = await plannerBuildAssistantPayload(trimmed);
+            await plannerStreamPlan(history, plannerOriginHint(), aiMsg.payload, onUpdate);
         } catch (err) {
-            payload = { error: err && err.message ? err.message : 'Something went wrong while scanning fares.' };
+            aiMsg.payload.error = err && err.message ? err.message : 'The planner hit a network error.';
+        } finally {
+            plannerBusy = false;
         }
-
-        conv.messages = conv.messages.filter(m => m.id !== thinkingId);
-        conv.messages.push({ role: 'assistant', id: plannerGenId(), payload });
+        aiMsg.payload.streaming = false;
         conv.updatedAt = Date.now();
         plannerPersistStore();
-
+        onUpdate();
         plannerRenderConversationList();
-        plannerRenderChatFeed();
+        plannerSyncSendEnabled();
     }
 
     if (plannerStart && plannerEnd && !plannerStart.value && !plannerEnd.value) {
@@ -1625,15 +1803,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (plannerSend) {
         plannerSend.addEventListener('click', async () => {
-            if (!plannerComposer) return;
+            if (!plannerComposer || plannerBusy) return;
             const t = plannerComposer.value.trim();
             if (!t) return;
             plannerComposer.value = '';
             plannerAutosizeComposer();
-            plannerSyncSendEnabled();
             plannerSend.disabled = true;
             await plannerSubmitUserMessage(t);
             plannerSyncSendEnabled();
+        });
+    }
+
+    // Clickable example prompts on the welcome screen (delegated).
+    if (plannerFeed) {
+        plannerFeed.addEventListener('click', e => {
+            const ex = e.target.closest('.planner-example');
+            if (!ex || plannerBusy) return;
+            const prompt = ex.getAttribute('data-prompt') || '';
+            if (!prompt) return;
+            if (plannerComposer) { plannerComposer.value = ''; plannerAutosizeComposer(); }
+            plannerSubmitUserMessage(prompt).then(() => plannerSyncSendEnabled());
         });
     }
 

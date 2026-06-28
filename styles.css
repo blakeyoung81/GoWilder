@@ -2644,3 +2644,165 @@ input:focus-visible,
     border: 1px dashed var(--border-subtle);
     border-radius: var(--radius-md);
 }
+
+/* ============================================================================
+   GoWilder UI refresh v2 — AI Trip Architect chat + global polish
+   (Appended; intentionally overrides earlier rules where it improves things.)
+   ========================================================================== */
+
+:root {
+    --gw-ink: #18211c;
+    --gw-green: #1f5d3a;          /* Frontier-forest brand green */
+    --gw-green-soft: rgba(31, 93, 58, 0.10);
+    --gw-amber: #C77B30;
+    --gw-line: rgba(20, 30, 24, 0.10);
+    --gw-shadow-card: 0 1px 2px rgba(16,24,20,.04), 0 10px 30px -12px rgba(16,24,20,.16);
+    --gw-shadow-pop: 0 2px 6px rgba(16,24,20,.06), 0 24px 50px -20px rgba(31,93,58,.28);
+}
+
+/* --- Global niceties (safe, broad) --- */
+html { scroll-behavior: smooth; }
+body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+::selection { background: rgba(201, 99, 66, 0.22); }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: 6px; }
+* { scrollbar-width: thin; scrollbar-color: rgba(20,30,24,.22) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: rgba(20,30,24,.18); border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+*::-webkit-scrollbar-thumb:hover { background: rgba(20,30,24,.34); background-clip: content-box; }
+
+.nav-item { transition: background .18s ease, color .18s ease, transform .18s ease; }
+.nav-item:hover { transform: translateY(-1px); }
+
+/* --- Planner chat shell --- */
+.planner-chat-feed { scroll-behavior: smooth; }
+.planner-msg { margin-bottom: 18px; animation: gwMsgIn .28s cubic-bezier(.22,.61,.36,1) both; }
+@keyframes gwMsgIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+.planner-msg-bubble { font-size: .9rem; line-height: 1.6; }
+
+.planner-msg--user .planner-msg-bubble {
+    background: linear-gradient(135deg, var(--primary-light), var(--primary));
+    color: #fff;
+    box-shadow: 0 8px 22px -10px var(--primary-glow);
+    border-bottom-right-radius: 8px;
+}
+.planner-msg--assistant .planner-msg-bubble {
+    background: #fff;
+    border: 1px solid var(--gw-line);
+    border-bottom-left-radius: 8px;
+    box-shadow: var(--gw-shadow-card);
+    padding: 14px 18px;
+}
+
+/* --- Tool activity trail (the agent's live tool calls) --- */
+.planner-tooltrail { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.planner-toolchip {
+    display: inline-flex; align-items: center; gap: 8px; align-self: flex-start;
+    max-width: 100%;
+    padding: 5px 11px; border-radius: 999px;
+    font-size: .78rem; font-weight: 600; letter-spacing: .1px;
+    background: #f6f7f5; color: var(--text-muted);
+    border: 1px solid var(--gw-line);
+    transition: all .2s ease;
+}
+.planner-toolchip i { font-size: 14px; flex: none; }
+.planner-toolchip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.planner-toolchip--running { background: rgba(199,123,48,.10); color: var(--gw-amber); border-color: rgba(199,123,48,.22); }
+.planner-toolchip--done    { background: var(--gw-green-soft); color: var(--gw-green); border-color: rgba(31,93,58,.20); }
+.planner-toolchip--error   { background: rgba(211,47,47,.08); color: var(--color-error); border-color: rgba(211,47,47,.20); }
+.ph-spin { animation: gwSpin 1s linear infinite; }
+@keyframes gwSpin { to { transform: rotate(360deg); } }
+
+/* --- Markdown prose for AI replies --- */
+.planner-md { color: var(--gw-ink); font-size: .9rem; line-height: 1.62; }
+.planner-md > :first-child { margin-top: 0; }
+.planner-md > :last-child { margin-bottom: 0; }
+.planner-md h2, .planner-md h3, .planner-md h4, .planner-md h5 {
+    font-family: var(--font-header);
+    font-weight: 700; line-height: 1.25; color: var(--gw-ink);
+    margin: 18px 0 8px;
+}
+.planner-md h2 { font-size: 1.06rem; }
+.planner-md h3 { font-size: .98rem; }
+.planner-md h4, .planner-md h5 { font-size: .9rem; }
+.planner-md p { margin: 0 0 10px; }
+.planner-md strong { font-weight: 700; color: var(--gw-ink); }
+.planner-md a { color: var(--primary-dark); text-decoration: underline; text-underline-offset: 2px; }
+.planner-md code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .82em; background: #f3f4f1; padding: 1px 6px; border-radius: 6px; }
+.planner-md hr { border: 0; border-top: 1px solid var(--gw-line); margin: 16px 0; }
+.planner-md ul, .planner-md ol { margin: 0 0 12px; padding-left: 4px; list-style: none; }
+.planner-md ol { counter-reset: gwli; }
+.planner-md li { position: relative; padding-left: 22px; margin: 6px 0; }
+.planner-md ul > li::before {
+    content: ""; position: absolute; left: 6px; top: .62em;
+    width: 6px; height: 6px; border-radius: 999px; background: var(--gw-green);
+}
+.planner-md ol > li { counter-increment: gwli; }
+.planner-md ol > li::before {
+    content: counter(gwli); position: absolute; left: 0; top: 0;
+    width: 17px; height: 17px; border-radius: 999px;
+    background: var(--gw-green-soft); color: var(--gw-green);
+    font-size: .68rem; font-weight: 800; display: grid; place-items: center; margin-top: .15em;
+}
+
+/* Blinking caret while the answer streams in */
+.planner-caret {
+    display: inline-block; width: 7px; height: 1.05em; margin-left: 2px;
+    background: var(--primary); border-radius: 2px; vertical-align: text-bottom;
+    animation: gwBlink 1s step-end infinite;
+}
+@keyframes gwBlink { 50% { opacity: 0; } }
+
+.planner-thinking {
+    display: inline-flex; align-items: center; gap: 9px;
+    color: var(--text-muted); font-size: .86rem; font-weight: 500;
+}
+
+/* Send button gets the brand-green treatment when armed */
+.planner-send-btn:not(:disabled) {
+    background: var(--gw-green) !important;
+    box-shadow: 0 6px 16px -6px rgba(31,93,58,.5);
+}
+.planner-send-btn:not(:disabled):hover { transform: translateY(-1px) scale(1.03); filter: brightness(1.05); }
+.planner-composer:focus-within { border-color: var(--gw-green) !important; box-shadow: 0 0 0 3px var(--gw-green-soft) !important; }
+
+/* --- Planner welcome / empty state --- */
+.planner-welcome { max-width: 640px; margin: clamp(16px, 6vh, 64px) auto 0; padding: 8px 4px; text-align: left; animation: gwMsgIn .4s ease both; }
+.planner-welcome__badge {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 6px 13px; border-radius: 999px; font-size: .76rem; font-weight: 800;
+    letter-spacing: .3px; text-transform: uppercase;
+    color: var(--gw-green); background: var(--gw-green-soft); border: 1px solid rgba(31,93,58,.18);
+}
+.planner-welcome__badge i { font-size: 14px; }
+.planner-welcome__title {
+    font-family: var(--font-header); font-weight: 800; line-height: 1.15;
+    font-size: clamp(1.45rem, 3vw, 2.05rem); color: var(--gw-ink); margin: 16px 0 10px; letter-spacing: -.02em;
+}
+.planner-welcome__sub { font-size: .98rem; line-height: 1.6; color: var(--text-muted); margin: 0 0 22px; max-width: 56ch; }
+.planner-welcome__sub strong { color: var(--gw-ink); font-weight: 700; }
+.planner-welcome__examples { display: flex; flex-direction: column; gap: 10px; }
+.planner-example {
+    display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
+    padding: 14px 16px; border-radius: 14px; cursor: pointer;
+    background: #fff; border: 1px solid var(--gw-line); box-shadow: var(--gw-shadow-card);
+    font-family: var(--font-body); font-size: .92rem; font-weight: 600; color: var(--gw-ink);
+    transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.planner-example:hover {
+    transform: translateY(-2px); border-color: rgba(31,93,58,.35);
+    box-shadow: var(--gw-shadow-pop);
+}
+.planner-example__emoji { font-size: 1.25rem; flex: none; line-height: 1; }
+.planner-example__label { flex: 1; line-height: 1.35; }
+.planner-example > i { color: var(--gw-green); font-size: 16px; flex: none; opacity: .55; transition: opacity .18s, transform .18s; }
+.planner-example:hover > i { opacity: 1; transform: translate(2px, -2px); }
+
+/* Fix: the home view (.main-layout) wasn't hidden when switching to the planner
+   — only .view-panel.is-hidden had a display:none rule. Make is-hidden hide the
+   home layout too so the planner chat shows on its own. */
+.main-layout.is-hidden { display: none !important; }
+
+/* The legacy heuristic "followup" chips referenced the old planner model; the AI
+   planner is conversational, so hide them for a cleaner chat surface. */
+.planner-followups { display: none !important; }

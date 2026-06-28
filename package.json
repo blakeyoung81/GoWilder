@@ -12,6 +12,7 @@
   "license": "ISC",
   "description": "Direct-HTTP Frontier GoWild! fare client + SQLite-backed crawler (no browser automation, no login).",
   "dependencies": {
+    "@anthropic-ai/sdk": "^0.106.0",
     "airports-json": "^1.0.0",
     "better-sqlite3": "^12.10.0",
     "cors": "^2.8.6",
