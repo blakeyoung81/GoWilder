@@ -33,7 +33,15 @@ const store = openStore();
 const cache = createGoWildCache(store);
 const crawler = createGoWildCrawler(store);
 const multiAirline = createMultiAirlineService(store);
-const cheapestMonth = createCheapestMonthService(multiAirline);
+/**
+ * The "cheapest month" view shows REAL Frontier fares, so it is backed by the
+ * live Frontier HTTP cache (`cache`), not the multi-airline LetsFG path. The
+ * LetsFG path requires an external scraper/worker and silently degrades to a
+ * synthetic generator when that worker is absent (e.g. on Vercel), which would
+ * surface fabricated prices here. Multi-airline comparison lives in its own
+ * `/api/compare-airlines` endpoint instead.
+ */
+const cheapestMonth = createCheapestMonthService(cache);
 
 app.use(cors({ origin: true }));
 
