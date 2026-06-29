@@ -2897,3 +2897,50 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .feature-tile--accent { border-color: rgba(31,93,58,.30); background: linear-gradient(135deg, #ffffff, #f0f7f2); }
 .feature-tile--accent .feature-ic { background: var(--gw-green); color: #fff; box-shadow: 0 8px 20px -10px rgba(31,93,58,.6); }
 .feature-badge--new { background: var(--gw-green); }
+
+/* --- AI planner itinerary cards (present_itineraries) — leg cards + layovers --- */
+.plan-itins { display: flex; flex-direction: column; gap: 14px; margin: 6px 0 4px; }
+.plan-itin {
+    border: 1px solid var(--gw-line); border-radius: 16px; background: #fff;
+    box-shadow: var(--gw-shadow-card); padding: 14px; overflow: hidden;
+}
+.plan-itin--best { border-color: rgba(31,93,58,.4); box-shadow: 0 2px 6px rgba(16,24,20,.06), 0 18px 40px -18px rgba(31,93,58,.3); }
+.plan-itin__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+.plan-itin__label { font-family: var(--font-header); font-weight: 800; font-size: .98rem; color: var(--gw-ink); display: flex; align-items: center; gap: 7px; }
+.itin-best { font-size: .64rem; font-weight: 800; letter-spacing: .4px; text-transform: uppercase; color: #fff; background: var(--gw-green); padding: 3px 8px; border-radius: 999px; }
+.plan-itin__totals { display: flex; gap: 6px; align-items: center; }
+.itin-total { font-size: .78rem; font-weight: 700; color: var(--text-muted); padding: 3px 9px; border-radius: 999px; background: #f4f5f2; border: 1px solid var(--gw-line); }
+.itin-total--gw { color: var(--gw-green); background: var(--gw-green-soft); border-color: rgba(31,93,58,.2); }
+
+.itin-leg { border: 1px solid var(--gw-line); border-radius: 12px; padding: 10px 12px; background: #fcfcfb; }
+.itin-leg + .itin-leg { margin-top: 0; }
+.itin-leg__row { display: flex; align-items: center; gap: 12px; }
+.itin-leg__end { text-align: center; min-width: 52px; }
+.itin-code { font-family: var(--font-header); font-weight: 800; font-size: 1.02rem; color: var(--gw-ink); letter-spacing: .02em; }
+.itin-time { font-size: .76rem; color: var(--text-muted); margin-top: 1px; white-space: nowrap; }
+.itin-leg__mid { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 70px; }
+.itin-leg__line { display: flex; align-items: center; gap: 5px; width: 100%; color: var(--gw-green); }
+.itin-leg__line span { flex: 1; height: 2px; background: linear-gradient(90deg, transparent, rgba(31,93,58,.35), transparent); border-radius: 2px; }
+.itin-leg__line i { font-size: 15px; }
+.itin-leg__stops { font-size: .68rem; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--text-muted); }
+.itin-leg__fare { text-align: right; min-width: 92px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.itin-gw { font-weight: 800; font-size: .82rem; color: var(--gw-green); }
+.itin-std { font-size: .72rem; color: var(--text-muted); }
+.itin-book {
+    font-size: .72rem; font-weight: 800; color: #fff; background: var(--primary);
+    padding: 3px 12px; border-radius: 999px; text-decoration: none; transition: filter .15s;
+}
+.itin-book:hover { filter: brightness(1.06); }
+.itin-leg__date { font-size: .72rem; color: var(--text-muted); margin-top: 7px; display: flex; align-items: center; gap: 5px; }
+.itin-leg__date i { font-size: 12px; }
+
+/* Layover marker between two legs */
+.itin-layover {
+    display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
+    margin: 7px 0 7px 14px; padding: 3px 11px; border-radius: 999px;
+    font-size: .74rem; font-weight: 700; color: var(--gw-amber);
+    background: rgba(199,123,48,.10); border: 1px dashed rgba(199,123,48,.4);
+}
+.itin-layover i { font-size: 13px; }
+.plan-itin__note { margin-top: 10px; font-size: .82rem; line-height: 1.5; color: var(--text-muted); display: flex; align-items: flex-start; gap: 6px; }
+.plan-itin__note i { font-size: 14px; margin-top: 1px; flex: none; }

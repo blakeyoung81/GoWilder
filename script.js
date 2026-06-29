@@ -255,6 +255,71 @@ function renderPlannerMarkdown(md) {
     return html;
 }
 
+/**
+ * Render the AI planner's final ranked options (from the `present_itineraries`
+ * tool) as flight cards — each leg with confirmed times, the layover between
+ * connections, per-leg GoWild + standard fares, and a Book link.
+ */
+function plannerItineraryHtml(options) {
+    if (!Array.isArray(options) || !options.length) return '';
+    const money = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? '$' + Math.round(Number(v)) : null);
+    const fmtDate = iso => {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso || ''));
+        if (!m) return escapeHtml(iso || '');
+        const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+        return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    };
+    const legCard = leg => {
+        const from = escapeHtml(String(leg.from || '').toUpperCase());
+        const to = escapeHtml(String(leg.to || '').toUpperCase());
+        const stops = Number(leg.stops) || 0;
+        const stopTxt = stops === 0 ? 'Nonstop' : `${stops} stop${stops === 1 ? '' : 's'}`;
+        const gw = money(leg.goWildFare);
+        const std = money(leg.standardFare);
+        const fareTxt = gw
+            ? `<span class="itin-gw">GoWild ${gw}</span>${std ? ` <span class="itin-std">/ ${std} std</span>` : ''}`
+            : (std ? `<span class="itin-std">${std} std</span>` : '');
+        const book = (typeof frontierBookingUrl === 'function' && leg.date && leg.from && leg.to)
+            ? frontierBookingUrl(leg.from, leg.to, leg.date) : null;
+        const flightNo = leg.flightNo ? ` · ${escapeHtml(leg.flightNo)}` : '';
+        return `
+<div class="itin-leg">
+  <div class="itin-leg__row">
+    <div class="itin-leg__end"><div class="itin-code">${from}</div><div class="itin-time">${escapeHtml(leg.departTime || '—')}</div></div>
+    <div class="itin-leg__mid">
+      <div class="itin-leg__line"><span></span><i class="ph-fill ph-airplane-tilt" aria-hidden="true"></i><span></span></div>
+      <div class="itin-leg__stops">${stopTxt}</div>
+    </div>
+    <div class="itin-leg__end"><div class="itin-code">${to}</div><div class="itin-time">${escapeHtml(leg.arriveTime || '—')}</div></div>
+    <div class="itin-leg__fare">${fareTxt}${book ? `<a class="itin-book" href="${escapeHtml(book)}" target="_blank" rel="noopener noreferrer">Book</a>` : ''}</div>
+  </div>
+  <div class="itin-leg__date"><i class="ph ph-calendar-blank" aria-hidden="true"></i> ${fmtDate(leg.date)}${flightNo}</div>
+</div>`;
+    };
+    const cards = options.map(opt => {
+        const legs = Array.isArray(opt.legs) ? opt.legs : [];
+        const gwT = money(opt.totalGoWild);
+        const stdT = money(opt.totalStandard);
+        let body = '';
+        legs.forEach(leg => {
+            if (leg.layoverBefore) {
+                body += `<div class="itin-layover"><i class="ph ph-clock-countdown" aria-hidden="true"></i> ${escapeHtml(leg.layoverBefore)} layover</div>`;
+            }
+            body += legCard(leg);
+        });
+        return `
+<div class="plan-itin ${opt.recommended ? 'plan-itin--best' : ''}">
+  <div class="plan-itin__head">
+    <div class="plan-itin__label">${opt.recommended ? '<span class="itin-best">★ Best</span> ' : ''}${escapeHtml(opt.label || 'Option')}</div>
+    <div class="plan-itin__totals">${gwT ? `<span class="itin-total itin-total--gw">GoWild ${gwT}</span>` : ''}${stdT ? `<span class="itin-total">${stdT} std</span>` : ''}</div>
+  </div>
+  ${body}
+  ${opt.note ? `<div class="plan-itin__note"><i class="ph ph-info" aria-hidden="true"></i> ${escapeHtml(opt.note)}</div>` : ''}
+</div>`;
+    }).join('');
+    return `<div class="plan-itins">${cards}</div>`;
+}
+
 const PLANNER_STORE_KEY = 'gowilder-planner-store-v1';
 
 function frontierBookingUrl(origin, destination, isoDate) {
@@ -1362,6 +1427,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 html += '</div>';
             }
+            if (payload.itineraries && payload.itineraries.length) {
+                html += plannerItineraryHtml(payload.itineraries);
+            }
             if (payload.error) {
                 html += `<div class="planner-assistant-prose"><p>${escapeHtml(payload.error)}</p></div>`;
             } else if (payload.markdown) {
@@ -1716,7 +1784,12 @@ document.addEventListener('DOMContentLoaded', () => {
             payload.markdown += data.text || '';
             onUpdate();
         } else if (ev === 'tool') {
-            payload.tools.push({ name: data.name, input: data.input || {}, status: 'running' });
+            if (data.name === 'present_itineraries') {
+                // Structured final options → rendered as flight cards (not a chip).
+                payload.itineraries = (data.input && Array.isArray(data.input.options)) ? data.input.options : [];
+            } else {
+                payload.tools.push({ name: data.name, input: data.input || {}, status: 'running' });
+            }
             onUpdate();
         } else if (ev === 'tool_result') {
             const t = [...payload.tools].reverse().find(x => x.name === data.name && x.status === 'running');
