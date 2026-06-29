@@ -2942,5 +2942,15 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
     background: rgba(199,123,48,.10); border: 1px dashed rgba(199,123,48,.4);
 }
 .itin-layover i { font-size: 13px; }
+.itin-layover--overnight {
+    color: #6b52c8; background: rgba(107,82,200,.08); border-color: rgba(107,82,200,.35);
+    font-size: .78rem; padding: 5px 13px;
+}
+.itin-vibe {
+    display: inline-flex; align-items: center;
+    font-size: .68rem; font-weight: 800; letter-spacing: .3px; text-transform: uppercase;
+    color: var(--gw-amber); background: rgba(199,123,48,.12);
+    border: 1px solid rgba(199,123,48,.3); padding: 2px 8px; border-radius: 999px;
+}
 .plan-itin__note { margin-top: 10px; font-size: .82rem; line-height: 1.5; color: var(--text-muted); display: flex; align-items: flex-start; gap: 6px; }
 .plan-itin__note i { font-size: 14px; margin-top: 1px; flex: none; }

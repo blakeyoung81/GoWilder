@@ -296,21 +296,26 @@ function plannerItineraryHtml(options) {
   <div class="itin-leg__date"><i class="ph ph-calendar-blank" aria-hidden="true"></i> ${fmtDate(leg.date)}${flightNo}</div>
 </div>`;
     };
+    const isOvernight = s => /overnight|night|days?|evening|morning/i.test(String(s || ''));
     const cards = options.map(opt => {
         const legs = Array.isArray(opt.legs) ? opt.legs : [];
         const gwT = money(opt.totalGoWild);
         const stdT = money(opt.totalStandard);
+        const vibe = opt.vibe ? `<span class="itin-vibe">${escapeHtml(opt.vibe)}</span> ` : '';
         let body = '';
         legs.forEach(leg => {
             if (leg.layoverBefore) {
-                body += `<div class="itin-layover"><i class="ph ph-clock-countdown" aria-hidden="true"></i> ${escapeHtml(leg.layoverBefore)} layover</div>`;
+                const overnight = isOvernight(leg.layoverBefore);
+                const icon = overnight ? 'ph-moon' : 'ph-clock-countdown';
+                const cls = overnight ? 'itin-layover itin-layover--overnight' : 'itin-layover';
+                body += `<div class="${cls}"><i class="ph ${icon}" aria-hidden="true"></i> ${escapeHtml(leg.layoverBefore)}</div>`;
             }
             body += legCard(leg);
         });
         return `
 <div class="plan-itin ${opt.recommended ? 'plan-itin--best' : ''}">
   <div class="plan-itin__head">
-    <div class="plan-itin__label">${opt.recommended ? '<span class="itin-best">★ Best</span> ' : ''}${escapeHtml(opt.label || 'Option')}</div>
+    <div class="plan-itin__label">${opt.recommended ? '<span class="itin-best">★ Best</span> ' : ''}${vibe}${escapeHtml(opt.label || 'Option')}</div>
     <div class="plan-itin__totals">${gwT ? `<span class="itin-total itin-total--gw">GoWild ${gwT}</span>` : ''}${stdT ? `<span class="itin-total">${stdT} std</span>` : ''}</div>
   </div>
   ${body}
