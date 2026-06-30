@@ -325,6 +325,102 @@ function plannerItineraryHtml(options) {
     return `<div class="plan-itins">${cards}</div>`;
 }
 
+/** Self-contained CSS for the standalone/shareable itinerary page — mirrors the
+ *  in-app card styles but bundles its own variables so the page renders anywhere. */
+const ITINERARY_SHARE_CSS = `
+:root{--ink:#18211c;--green:#1f5d3a;--green-soft:rgba(31,93,58,.10);--amber:#C77B30;--line:rgba(20,30,24,.10);--muted:#6C757D;--primary:#C96342;--purple:#6b52c8;--paper:#f7f6f1;}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5;-webkit-font-smoothing:antialiased;}
+.share-wrap{max-width:680px;margin:0 auto;padding:32px 20px 56px;}
+.share-head{display:flex;align-items:center;gap:10px;margin-bottom:6px;}
+.share-logo{width:34px;height:34px;border-radius:9px;background:var(--green);color:#fff;display:flex;align-items:center;justify-content:center;font-size:19px;}
+.share-brand{font-weight:800;font-size:1.15rem;letter-spacing:-.01em;}
+.share-sub{color:var(--muted);font-size:.9rem;margin:2px 0 22px;}
+.plan-itins{display:flex;flex-direction:column;gap:14px;}
+.plan-itin{border:1px solid var(--line);border-radius:16px;background:#fff;box-shadow:0 1px 2px rgba(16,24,20,.04),0 12px 28px -20px rgba(16,24,20,.25);padding:14px;overflow:hidden;}
+.plan-itin--best{border-color:rgba(31,93,58,.4);box-shadow:0 2px 6px rgba(16,24,20,.06),0 18px 40px -18px rgba(31,93,58,.3);}
+.plan-itin__head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px;}
+.plan-itin__label{font-weight:800;font-size:.98rem;color:var(--ink);display:flex;align-items:center;gap:7px;flex-wrap:wrap;}
+.itin-best{font-size:.64rem;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#fff;background:var(--green);padding:3px 8px;border-radius:999px;}
+.plan-itin__totals{display:flex;gap:6px;align-items:center;}
+.itin-total{font-size:.78rem;font-weight:700;color:var(--muted);padding:3px 9px;border-radius:999px;background:#f4f5f2;border:1px solid var(--line);}
+.itin-total--gw{color:var(--green);background:var(--green-soft);border-color:rgba(31,93,58,.2);}
+.itin-leg{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fcfcfb;}
+.itin-leg__row{display:flex;align-items:center;gap:12px;}
+.itin-leg__end{text-align:center;min-width:52px;}
+.itin-code{font-weight:800;font-size:1.02rem;color:var(--ink);letter-spacing:.02em;}
+.itin-time{font-size:.76rem;color:var(--muted);margin-top:1px;white-space:nowrap;}
+.itin-leg__mid{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:70px;}
+.itin-leg__line{display:flex;align-items:center;gap:5px;width:100%;color:var(--green);}
+.itin-leg__line span{flex:1;height:2px;background:linear-gradient(90deg,transparent,rgba(31,93,58,.35),transparent);border-radius:2px;}
+.itin-leg__line i{font-size:15px;}
+.itin-leg__stops{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.03em;color:var(--muted);}
+.itin-leg__fare{text-align:right;min-width:92px;display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+.itin-gw{font-weight:800;font-size:.82rem;color:var(--green);}
+.itin-std{font-size:.72rem;color:var(--muted);}
+.itin-book{font-size:.72rem;font-weight:800;color:#fff;background:var(--primary);padding:3px 12px;border-radius:999px;text-decoration:none;}
+.itin-leg__date{font-size:.72rem;color:var(--muted);margin-top:7px;display:flex;align-items:center;gap:5px;}
+.itin-leg__date i{font-size:12px;}
+.itin-layover{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin:7px 0 7px 14px;padding:3px 11px;border-radius:999px;font-size:.74rem;font-weight:700;color:var(--amber);background:rgba(199,123,48,.10);border:1px dashed rgba(199,123,48,.4);}
+.itin-layover i{font-size:13px;}
+.itin-layover--overnight{color:var(--purple);background:rgba(107,82,200,.08);border-color:rgba(107,82,200,.35);font-size:.78rem;padding:5px 13px;}
+.itin-vibe{display:inline-flex;align-items:center;font-size:.68rem;font-weight:800;letter-spacing:.3px;text-transform:uppercase;color:var(--amber);background:rgba(199,123,48,.12);border:1px solid rgba(199,123,48,.3);padding:2px 8px;border-radius:999px;}
+.plan-itin__note{margin-top:10px;font-size:.82rem;line-height:1.5;color:var(--muted);display:flex;align-items:flex-start;gap:6px;}
+.plan-itin__note i{font-size:14px;margin-top:1px;flex:none;}
+.share-foot{margin-top:22px;font-size:.78rem;color:var(--muted);line-height:1.6;}
+@media print{body{background:#fff;}.plan-itin{box-shadow:none;}.share-actions{display:none;}}
+.share-actions{display:flex;gap:8px;margin:18px 0 0;}
+.share-actions button{font-family:inherit;font-size:.82rem;font-weight:700;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 15px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;}
+.share-actions button:hover{border-color:var(--green);color:var(--green);}
+`;
+
+/** Build a complete, self-contained HTML document for an itinerary set so the
+ *  user can open it as its own page, print it, or save it as a PDF. */
+function plannerShareDocument(options, summary) {
+    const cards = plannerItineraryHtml(options);
+    const sub = summary ? escapeHtml(summary) : 'Your Frontier GoWild! trip plan';
+    return `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GoWilder — your trip plan</title>
+<script src="https://unpkg.com/@phosphor-icons/web" defer><\/script>
+<style>${ITINERARY_SHARE_CSS}</style>
+</head>
+<body>
+<div class="share-wrap">
+  <div class="share-head">
+    <div class="share-logo"><i class="ph-fill ph-airplane-takeoff"></i></div>
+    <div class="share-brand">GoWilder</div>
+  </div>
+  <p class="share-sub">${sub}</p>
+  ${cards}
+  <div class="share-actions">
+    <button onclick="window.print()"><i class="ph ph-printer"></i> Print / Save PDF</button>
+  </div>
+  <p class="share-foot">GoWild fares open ~3 weeks before departure; until then the standard fare is the book-today price. Each leg is a separate GoWild booking. Times confirmed from Frontier's schedule at generation time — reconfirm before booking.</p>
+</div>
+</body>
+</html>`;
+}
+
+/** Open an itinerary set as a standalone shareable page in a new browser tab. */
+function plannerOpenSharePage(options, summary) {
+    try {
+        const doc = plannerShareDocument(options, summary);
+        const blob = new Blob([doc], { type: 'text/html' });
+        const url = URL.createObjectURL(blob);
+        const win = window.open(url, '_blank', 'noopener');
+        if (!win) { // popup blocked — fall back to same-tab navigation
+            window.location.href = url;
+        }
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+        console.warn('share page failed', err);
+    }
+}
+
 const PLANNER_STORE_KEY = 'gowilder-planner-store-v1';
 
 function frontierBookingUrl(origin, destination, isoDate) {
@@ -1238,6 +1334,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     searchBtn.addEventListener('click', handleSearch);
 
+    // Delegated handler: "Open as shareable page" on any AI itinerary set.
+    document.addEventListener('click', e => {
+        const shareBtn = e.target.closest && e.target.closest('.plan-share-btn');
+        if (!shareBtn) return;
+        e.preventDefault();
+        try {
+            const options = JSON.parse(decodeURIComponent(shareBtn.dataset.itins || '[]'));
+            if (Array.isArray(options) && options.length) plannerOpenSharePage(options);
+        } catch (err) { console.warn('share decode failed', err); }
+    });
+
     const menuBtn = document.querySelector('.mobile-menu-btn');
     const drawerClose = document.getElementById('mobile-drawer-close');
     const drawerOverlay = document.getElementById('mobile-drawer-overlay');
@@ -1434,6 +1541,8 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             if (payload.itineraries && payload.itineraries.length) {
                 html += plannerItineraryHtml(payload.itineraries);
+                const enc = encodeURIComponent(JSON.stringify(payload.itineraries));
+                html += `<div class="plan-itins-bar"><button type="button" class="plan-share-btn" data-itins="${enc}"><i class="ph ph-export" aria-hidden="true"></i> Open as shareable page</button></div>`;
             }
             if (payload.error) {
                 html += `<div class="planner-assistant-prose"><p>${escapeHtml(payload.error)}</p></div>`;
