@@ -276,8 +276,11 @@ function plannerItineraryHtml(options) {
         const stopTxt = stops === 0 ? 'Nonstop' : `${stops} stop${stops === 1 ? '' : 's'}`;
         const gw = money(leg.goWildFare);
         const std = money(leg.standardFare);
+        const liveDot = leg.goWildBookable === true
+            ? '<span class="itin-seat-live" title="GoWild seats live for sale"><i class="ph-fill ph-circle" aria-hidden="true"></i> live</span> '
+            : '';
         const fareTxt = gw
-            ? `<span class="itin-gw">GoWild ${gw}</span>${std ? ` <span class="itin-std">/ ${std} std</span>` : ''}`
+            ? `${liveDot}<span class="itin-gw">GoWild ${gw}</span>${std ? ` <span class="itin-std">/ ${std} std</span>` : ''}`
             : (std ? `<span class="itin-std">${std} std</span>` : '');
         const book = (typeof frontierBookingUrl === 'function' && leg.date && leg.from && leg.to)
             ? frontierBookingUrl(leg.from, leg.to, leg.date) : null;
@@ -302,6 +305,11 @@ function plannerItineraryHtml(options) {
         const gwT = money(opt.totalGoWild);
         const stdT = money(opt.totalStandard);
         const vibe = opt.vibe ? `<span class="itin-vibe">${escapeHtml(opt.vibe)}</span> ` : '';
+        const bookBadge = opt.bookableNow === true
+            ? '<span class="itin-book-now"><i class="ph-fill ph-check-circle" aria-hidden="true"></i> Bookable now</span>'
+            : (opt.bookableNow === false
+                ? '<span class="itin-book-later"><i class="ph ph-clock" aria-hidden="true"></i> Seats open later</span>'
+                : '');
         let body = '';
         legs.forEach(leg => {
             if (leg.layoverBefore) {
@@ -315,7 +323,7 @@ function plannerItineraryHtml(options) {
         return `
 <div class="plan-itin ${opt.recommended ? 'plan-itin--best' : ''}">
   <div class="plan-itin__head">
-    <div class="plan-itin__label">${opt.recommended ? '<span class="itin-best">★ Best</span> ' : ''}${vibe}${escapeHtml(opt.label || 'Option')}</div>
+    <div class="plan-itin__label">${opt.recommended ? '<span class="itin-best">★ Best</span> ' : ''}${bookBadge}${vibe}${escapeHtml(opt.label || 'Option')}</div>
     <div class="plan-itin__totals">${gwT ? `<span class="itin-total itin-total--gw">GoWild ${gwT}</span>` : ''}${stdT ? `<span class="itin-total">${stdT} std</span>` : ''}</div>
   </div>
   ${body}

@@ -2952,6 +2952,26 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
     color: var(--gw-amber); background: rgba(199,123,48,.12);
     border: 1px solid rgba(199,123,48,.3); padding: 2px 8px; border-radius: 999px;
 }
+.itin-book-now {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: .68rem; font-weight: 800; letter-spacing: .3px; text-transform: uppercase;
+    color: #1f5d3a; background: rgba(31,93,58,.12);
+    border: 1px solid rgba(31,93,58,.35); padding: 2px 8px; border-radius: 999px;
+}
+.itin-book-now i { font-size: 12px; }
+.itin-book-later {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: .68rem; font-weight: 700; letter-spacing: .2px; text-transform: uppercase;
+    color: var(--text-muted); background: rgba(120,120,120,.10);
+    border: 1px solid rgba(120,120,120,.28); padding: 2px 8px; border-radius: 999px;
+}
+.itin-book-later i { font-size: 12px; }
+.itin-seat-live {
+    display: inline-flex; align-items: center; gap: 3px;
+    font-size: .6rem; font-weight: 800; letter-spacing: .3px; text-transform: uppercase;
+    color: #1f5d3a; vertical-align: middle;
+}
+.itin-seat-live i { font-size: 8px; }
 .plan-itin__note { margin-top: 10px; font-size: .82rem; line-height: 1.5; color: var(--text-muted); display: flex; align-items: flex-start; gap: 6px; }
 .plan-itin__note i { font-size: 14px; margin-top: 1px; flex: none; }
 
