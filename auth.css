@@ -33,6 +33,25 @@
     font-size: .88rem; color: var(--text-muted, #6C757D); margin: 0 0 18px;
 }
 
+.auth-modal__oauth {
+    width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px;
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-weight: 600; font-size: .88rem; color: var(--gw-ink, #18211c);
+    background: #fff; border: 1px solid var(--gw-line, rgba(20,30,24,.14));
+    border-radius: var(--radius-sm, 8px); padding: 10px 16px; cursor: pointer;
+    transition: background .15s ease;
+}
+.auth-modal__oauth:hover { background: #FAF9F5; }
+.auth-modal__oauth:disabled { opacity: .6; cursor: default; }
+
+.auth-modal__divider {
+    display: flex; align-items: center; gap: 10px;
+    margin: 14px 0; font-size: .74rem; color: var(--text-muted, #6C757D);
+}
+.auth-modal__divider::before, .auth-modal__divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--gw-line, rgba(20,30,24,.10));
+}
+
 .auth-modal__tabs {
     display: flex; gap: 4px; background: rgba(20,30,24,.05);
     border-radius: var(--radius-sm, 8px); padding: 3px; margin-bottom: 18px;
