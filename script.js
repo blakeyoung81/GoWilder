@@ -333,6 +333,20 @@ function plannerItineraryHtml(options) {
     return `<div class="plan-itins">${cards}</div>`;
 }
 
+/** Shown in place of the planner's answer once the free conversation is used
+ *  and the account has no active subscription. The CTA is wired via the
+ *  delegated .paywall-panel__cta click handler, which posts to
+ *  /api/checkout/create-session and redirects to Stripe Checkout. */
+function plannerPaywallHtml() {
+    return `
+<div class="paywall-panel">
+  <i class="ph ph-sparkle" aria-hidden="true"></i>
+  <h3>You've used your free trip plan</h3>
+  <p>Subscribe to keep planning unlimited GoWild adventures with the AI Trip Architect. Every other search tool on GoWilder stays free.</p>
+  <button type="button" class="paywall-panel__cta">Upgrade to continue</button>
+</div>`;
+}
+
 /** Self-contained CSS for the standalone/shareable itinerary page — mirrors the
  *  in-app card styles but bundles its own variables so the page renders anywhere. */
 const ITINERARY_SHARE_CSS = `
@@ -1353,6 +1367,26 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) { console.warn('share decode failed', err); }
     });
 
+    // Delegated handler: "Upgrade" CTA on the AI Planner paywall panel.
+    document.addEventListener('click', async e => {
+        const upgradeBtn = e.target.closest && e.target.closest('.paywall-panel__cta');
+        if (!upgradeBtn) return;
+        e.preventDefault();
+        const original = upgradeBtn.textContent;
+        upgradeBtn.disabled = true;
+        upgradeBtn.textContent = 'Redirecting…';
+        try {
+            const res = await fetch('/api/checkout/create-session', { method: 'POST' });
+            const data = await res.json();
+            if (!res.ok || !data.url) throw new Error(data.error || 'Could not start checkout.');
+            window.location.href = data.url;
+        } catch (err) {
+            upgradeBtn.disabled = false;
+            upgradeBtn.textContent = original;
+            alert(err.message || 'Could not start checkout — try again.');
+        }
+    });
+
     const menuBtn = document.querySelector('.mobile-menu-btn');
     const drawerClose = document.getElementById('mobile-drawer-close');
     const drawerOverlay = document.getElementById('mobile-drawer-overlay');
@@ -1547,7 +1581,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
                 html += '</div>';
             }
-            if (payload.itineraries && payload.itineraries.length) {
+            if (payload.upgradeRequired) {
+                html += plannerPaywallHtml();
+            } else if (payload.itineraries && payload.itineraries.length) {
                 html += plannerItineraryHtml(payload.itineraries);
                 const enc = encodeURIComponent(JSON.stringify(payload.itineraries));
                 html += `<div class="plan-itins-bar"><button type="button" class="plan-share-btn" data-itins="${enc}"><i class="ph ph-export" aria-hidden="true"></i> Open as shareable page</button></div>`;
@@ -1939,8 +1975,17 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (!res.ok || !res.body) {
             let msg = 'The AI planner is unavailable right now.';
-            try { const j = await res.json(); if (j && j.error) msg = j.error; } catch { /* ignore */ }
-            payload.error = msg;
+            let errCode = null;
+            try {
+                const j = await res.json();
+                if (j && j.message) msg = j.message;
+                if (j && j.error) errCode = j.error;
+            } catch { /* ignore */ }
+            if (res.status === 402 || errCode === 'upgrade_required') {
+                payload.upgradeRequired = true;
+            } else {
+                payload.error = msg;
+            }
             payload.streaming = false;
             onUpdate();
             return;

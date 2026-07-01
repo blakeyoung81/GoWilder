@@ -14,6 +14,7 @@
     <script src="https://unpkg.com/@phosphor-icons/web" defer></script>
 
     <link rel="stylesheet" href="styles.css?v=2">
+    <link rel="stylesheet" href="auth.css?v=1">
     <style>
         #notifications { scroll-margin-top: 96px; }
     </style>
@@ -77,15 +78,15 @@
     <main class="static-main">
         <div class="static-card">
             <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap;">
-                <div class="avatar" style="width:52px;height:52px;font-size:22px;">B</div>
+                <div class="avatar" style="width:52px;height:52px;font-size:22px;" id="account-avatar">…</div>
                 <div>
-                    <h2 style="margin-bottom:4px;">Blake Young</h2>
-                    <p class="static-muted-note" style="margin:0;">Demo profile · fares clear when you refresh; Trip Planner threads live in <strong>localStorage</strong> on this device.</p>
+                    <h2 style="margin-bottom:4px;" id="account-email">Loading…</h2>
+                    <p class="static-muted-note" style="margin:0;" id="account-plan">Checking your plan…</p>
                 </div>
             </div>
             <div class="static-actions">
-                <a class="btn-primary" href="index.html">Back to Home</a>
-                <a class="btn-secondary-outline" href="routes.html">Browse routes</a>
+                <button type="button" class="btn-primary" id="manage-billing-btn">Manage billing</button>
+                <button type="button" class="btn-secondary-outline" id="sign-out-btn">Sign out</button>
             </div>
         </div>
 
@@ -148,6 +149,53 @@
                 });
             });
         })();
+    </script>
+
+    <p class="legal-disclaimer">GoWilder is not affiliated with, endorsed by, or sponsored by Frontier Airlines. &quot;Frontier&quot; and &quot;GoWild!&quot; are trademarks of Frontier Airlines, Inc. Fare data is sourced from Frontier's public booking site.</p>
+
+    <script type="module" src="auth.js?v=1"></script>
+    <script type="module">
+        async function loadAccount() {
+            await window.GoWilderAuth.requireSession();
+            const emailEl = document.getElementById('account-email');
+            const planEl = document.getElementById('account-plan');
+            const avatarEl = document.getElementById('account-avatar');
+            try {
+                const res = await fetch('/api/account');
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Could not load account');
+                emailEl.textContent = data.email;
+                avatarEl.textContent = (data.email || '?').trim().charAt(0).toUpperCase();
+                const planText = data.subscriptionStatus === 'active'
+                    ? 'AI Planner: subscribed'
+                    : (data.plannerTrialUsed ? 'AI Planner: free trial used — subscribe to keep planning' : 'AI Planner: 1 free trip plan available');
+                planEl.textContent = planText;
+            } catch (err) {
+                emailEl.textContent = 'Account';
+                planEl.textContent = err.message || 'Could not load account details.';
+            }
+        }
+
+        document.getElementById('manage-billing-btn').addEventListener('click', async (e) => {
+            const btn = e.currentTarget;
+            const original = btn.textContent;
+            btn.disabled = true;
+            btn.textContent = 'Opening…';
+            try {
+                const res = await fetch('/api/checkout/portal-session', { method: 'POST' });
+                const data = await res.json();
+                if (!res.ok || !data.url) throw new Error(data.error || 'No billing account yet — subscribe first.');
+                window.location.href = data.url;
+            } catch (err) {
+                btn.disabled = false;
+                btn.textContent = original;
+                alert(err.message || 'Could not open billing portal.');
+            }
+        });
+
+        document.getElementById('sign-out-btn').addEventListener('click', () => window.GoWilderAuth.signOut());
+
+        loadAccount();
     </script>
 </body>
 </html>

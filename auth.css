@@ -1,0 +1,104 @@
+/* Login gate modal — built from GoWilder's existing tokens (styles.css), no new palette. */
+
+.auth-modal-backdrop {
+    position: fixed; inset: 0; z-index: 2000;
+    display: none; align-items: center; justify-content: center;
+    padding: 20px;
+    background: rgba(24, 33, 28, 0.55);
+    backdrop-filter: blur(3px);
+}
+.auth-modal-backdrop.is-open { display: flex; }
+
+.auth-modal {
+    width: 100%; max-width: 380px;
+    background: #fff;
+    border-radius: var(--radius-lg, 24px);
+    box-shadow: var(--gw-shadow-pop, 0 24px 50px -20px rgba(31,93,58,.28));
+    padding: 28px 26px 24px;
+}
+
+.auth-modal__brand {
+    display: flex; align-items: center; gap: 8px;
+    font-family: var(--font-header, 'Outfit', sans-serif);
+    font-weight: 700; font-size: 1.05rem; color: var(--gw-ink, #18211c);
+    margin-bottom: 14px;
+}
+.auth-modal__brand i { color: var(--gw-green, #1f5d3a); font-size: 22px; }
+
+.auth-modal__title {
+    font-family: var(--font-header, 'Outfit', sans-serif);
+    font-size: 1.3rem; font-weight: 700; margin: 0 0 4px; color: var(--gw-ink, #18211c);
+}
+.auth-modal__sub {
+    font-size: .88rem; color: var(--text-muted, #6C757D); margin: 0 0 18px;
+}
+
+.auth-modal__tabs {
+    display: flex; gap: 4px; background: rgba(20,30,24,.05);
+    border-radius: var(--radius-sm, 8px); padding: 3px; margin-bottom: 18px;
+}
+.auth-modal__tab {
+    flex: 1; border: none; background: transparent; cursor: pointer;
+    padding: 8px 10px; border-radius: 6px;
+    font-size: .82rem; font-weight: 600; color: var(--text-muted, #6C757D);
+    font-family: inherit;
+}
+.auth-modal__tab.is-active { background: #fff; color: var(--gw-ink, #18211c); box-shadow: 0 1px 2px rgba(16,24,20,.08); }
+
+.auth-modal__form { display: flex; flex-direction: column; gap: 14px; }
+.auth-modal__label {
+    display: flex; flex-direction: column; gap: 6px;
+    font-size: .78rem; font-weight: 600; color: var(--gw-ink, #18211c);
+}
+.auth-modal__input {
+    font-family: var(--font-body, 'Inter', sans-serif);
+    font-size: .95rem; padding: 10px 12px;
+    border: 1px solid var(--gw-line, rgba(20,30,24,.10));
+    border-radius: var(--radius-sm, 8px);
+    background: #FAF9F5;
+}
+.auth-modal__input:focus {
+    outline: none; border-color: var(--gw-green, #1f5d3a);
+    box-shadow: 0 0 0 3px var(--gw-green-soft, rgba(31,93,58,.10));
+}
+
+.auth-modal__error {
+    font-size: .8rem; color: #a3342b; background: rgba(163,52,43,.08);
+    border-radius: var(--radius-sm, 8px); padding: 8px 10px; margin: 0;
+}
+.auth-modal__notice {
+    font-size: .8rem; color: var(--gw-green, #1f5d3a); background: var(--gw-green-soft, rgba(31,93,58,.10));
+    border-radius: var(--radius-sm, 8px); padding: 8px 10px; margin: 0;
+}
+
+.auth-modal__submit {
+    font-family: var(--font-header, 'Outfit', sans-serif);
+    font-weight: 700; font-size: .95rem; color: #fff;
+    background: var(--gw-green, #1f5d3a);
+    border: none; border-radius: var(--radius-sm, 8px);
+    padding: 11px 16px; cursor: pointer;
+    transition: opacity .15s ease;
+}
+.auth-modal__submit:hover { opacity: .92; }
+.auth-modal__submit:disabled { opacity: .6; cursor: default; }
+
+/* Paywall panel — reused inline inside the AI planner when the trial is spent. */
+.paywall-panel {
+    max-width: 420px; margin: 40px auto; text-align: center;
+    background: #fff; border-radius: var(--radius-lg, 24px);
+    box-shadow: var(--gw-shadow-card, 0 10px 30px -12px rgba(16,24,20,.16));
+    padding: 32px 28px;
+}
+.paywall-panel i.ph-sparkle { font-size: 32px; color: var(--gw-amber, #C77B30); }
+.paywall-panel h3 {
+    font-family: var(--font-header, 'Outfit', sans-serif);
+    font-size: 1.15rem; margin: 10px 0 6px; color: var(--gw-ink, #18211c);
+}
+.paywall-panel p { font-size: .88rem; color: var(--text-muted, #6C757D); margin: 0 0 18px; }
+.paywall-panel__cta {
+    font-family: var(--font-header, 'Outfit', sans-serif);
+    font-weight: 700; font-size: .92rem; color: #fff;
+    background: var(--gw-green, #1f5d3a);
+    border: none; border-radius: var(--radius-sm, 8px);
+    padding: 11px 20px; cursor: pointer;
+}
