@@ -11,6 +11,20 @@ let supabase = null;
 let sessionPromise = null;
 let modalEl = null;
 let resolveGate = null;
+const changeListeners = [];
+
+/**
+ * Notify pages when the auth state is genuinely known to have changed
+ * (sign-in, sign-out, or a cached-but-invalid session getting cleared).
+ * A page's own `getSession()` read on load can return a stale session that
+ * later fails server-side — subscribing here lets it recover instead of
+ * being stuck showing a one-time failure.
+ */
+function notifyChange(session) {
+    changeListeners.forEach(fn => {
+        try { fn(session); } catch { /* one bad listener shouldn't break the rest */ }
+    });
+}
 
 async function getConfig() {
     const res = await fetch('/api/config');
@@ -208,7 +222,14 @@ function wrapFetch() {
         }
         const res = await original(input, init);
         if (isApi && !skip && res.status === 401) {
+            // A locally-cached session just got refused by the server (deleted
+            // user, revoked/expired token, etc.) — the nav still shows the stale
+            // identity unless we explicitly clear it. Sign out client-side too,
+            // or the same invalid session keeps getting reused on every reload.
             sessionPromise = null;
+            updateNavUI(null);
+            notifyChange(null);
+            getClient().then(c => c.auth.signOut()).catch(() => {});
             showGate();
         }
         return res;
@@ -225,6 +246,7 @@ async function init() {
 
         client.auth.onAuthStateChange((_event, session) => {
             updateNavUI(session);
+            notifyChange(session);
             if (session && modalEl) modalEl.classList.remove('is-open');
             if (!session) showGate();
         });
@@ -243,7 +265,17 @@ async function init() {
     }
 }
 
-window.GoWilderAuth = { getSession, getAccessToken, requireSession, signOut };
+window.GoWilderAuth = {
+    getSession, getAccessToken, requireSession, signOut,
+    /** Subscribe to auth state changes: fn(session|null). Returns an unsubscribe function. */
+    onChange(fn) {
+        changeListeners.push(fn);
+        return () => {
+            const i = changeListeners.indexOf(fn);
+            if (i !== -1) changeListeners.splice(i, 1);
+        };
+    },
+};
 
 if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

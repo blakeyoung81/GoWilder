@@ -195,6 +195,9 @@
 
         document.getElementById('sign-out-btn').addEventListener('click', () => window.GoWilderAuth.signOut());
 
+        // A cached-but-invalid session can make the first loadAccount() fail
+        // before the gate recovers it — re-run whenever we get a fresh session.
+        window.GoWilderAuth.onChange((session) => { if (session) loadAccount(); });
         loadAccount();
     </script>
 </body>
