@@ -32,6 +32,9 @@ const { createCheapestMonthService, MAX_DAYS } = require('./lib/gowildCheapestMo
 const { createMultiAirlineService } = require('./lib/multiAirlineService');
 const { normalizeAirlineCode } = require('./lib/letsfgClient');
 const { createTripPlanner } = require('./lib/tripPlanner');
+const { requireAuth } = require('./lib/authMiddleware');
+const { getSupabaseAdmin } = require('./lib/supabaseAdmin');
+const { getStripe } = require('./lib/stripeClient');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -64,8 +67,125 @@ const multiAirline = createMultiAirlineService(store);
 const cheapestMonth = createCheapestMonthService(cache);
 const tripPlanner = createTripPlanner({ cache, cheapestMonth, routesModel: frontierRoutesModel });
 
-app.use(cors({ origin: true }));
+app.use(cors({ origin: true, allowedHeaders: ['Content-Type', 'Authorization'] }));
+
+/**
+ * Stripe webhook — MUST be mounted before express.json() with a raw body
+ * parser scoped to just this path. Signature verification needs the exact
+ * raw bytes Stripe sent; once the global JSON parser touches the body it's
+ * already been consumed/transformed and verification fails. Stripe can't
+ * send a user JWT, so this route is also naturally excluded from requireAuth
+ * by virtue of being mounted before it.
+ */
+app.post('/api/webhooks/stripe', express.raw({ type: 'application/json' }), async (req, res) => {
+    const sig = req.headers['stripe-signature'];
+    const secret = process.env.STRIPE_WEBHOOK_SECRET;
+    let event;
+    try {
+        event = getStripe().webhooks.constructEvent(req.body, sig, secret);
+    } catch (err) {
+        console.error('Stripe webhook signature verification failed:', err.message);
+        return res.status(400).send(`Webhook Error: ${err.message}`);
+    }
+
+    try {
+        const supabase = getSupabaseAdmin();
+        if (event.type === 'checkout.session.completed') {
+            const session = event.data.object;
+            const userId = session.client_reference_id;
+            if (userId && session.subscription) {
+                const sub = await getStripe().subscriptions.retrieve(session.subscription);
+                const { error: updateErr } = await supabase.from('subscriptions').update({
+                    stripe_customer_id: session.customer,
+                    stripe_subscription_id: sub.id,
+                    status: sub.status,
+                    current_period_end: new Date(sub.current_period_end * 1000).toISOString(),
+                    updated_at: new Date().toISOString(),
+                }).eq('user_id', userId);
+                // A silent write failure here means a paying customer never gets
+                // unlocked — throw so we 500 and Stripe auto-retries the webhook,
+                // instead of acking a subscription update that never happened.
+                if (updateErr) throw updateErr;
+            }
+        } else if (event.type === 'customer.subscription.updated' || event.type === 'customer.subscription.deleted') {
+            const sub = event.data.object;
+            const { error: updateErr } = await supabase.from('subscriptions').update({
+                stripe_subscription_id: sub.id,
+                status: event.type === 'customer.subscription.deleted' ? 'canceled' : sub.status,
+                current_period_end: sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : null,
+                updated_at: new Date().toISOString(),
+            }).eq('stripe_customer_id', sub.customer);
+            if (updateErr) throw updateErr;
+        }
+        res.json({ received: true });
+    } catch (err) {
+        console.error('Stripe webhook handling failed:', err.message);
+        res.status(500).json({ error: 'webhook handling failed' });
+    }
+});
+
 app.use(express.json({ limit: '1mb' }));
+
+/**
+ * Public config for the frontend auth client. Must stay unauthenticated —
+ * a visitor needs this before they have a session. SUPABASE_ANON_KEY is
+ * safe to expose client-side by design (access is enforced by Supabase's
+ * Row Level Security, not by keeping this key secret).
+ */
+app.get('/api/config', (_req, res) => {
+    res.json({
+        supabaseUrl: process.env.SUPABASE_URL || null,
+        supabaseAnonKey: process.env.SUPABASE_ANON_KEY || null,
+    });
+});
+
+/**
+ * Every other /api/* route requires a signed-in Supabase session. Mounted
+ * after /api/config (which must stay open) so it covers /api/search,
+ * /api/plan, /api/cheapest-month, /api/gowild, /api/skiplag, etc. with no
+ * per-route changes.
+ */
+app.use('/api', requireAuth);
+
+app.post('/api/checkout/create-session', async (req, res) => {
+    try {
+        const priceId = process.env.STRIPE_PRICE_ID;
+        if (!priceId) return res.status(500).json({ error: 'Billing is not configured yet.' });
+        const origin = `${req.protocol}://${req.get('host')}`;
+        const session = await getStripe().checkout.sessions.create({
+            mode: 'subscription',
+            line_items: [{ price: priceId, quantity: 1 }],
+            customer_email: req.userEmail,
+            client_reference_id: req.userId,
+            success_url: `${origin}/index.html?view=planner&upgraded=1`,
+            cancel_url: `${origin}/index.html?view=planner`,
+        });
+        res.json({ url: session.url });
+    } catch (err) {
+        console.error('create-session failed:', err.message);
+        res.status(500).json({ error: err.message || 'Could not start checkout.' });
+    }
+});
+
+app.post('/api/checkout/portal-session', async (req, res) => {
+    try {
+        const supabase = getSupabaseAdmin();
+        const { data: sub, error: subErr } = await supabase.from('subscriptions').select('stripe_customer_id').eq('user_id', req.userId).maybeSingle();
+        if (subErr) throw subErr;
+        if (!sub || !sub.stripe_customer_id) {
+            return res.status(400).json({ error: 'No billing account yet — subscribe first.' });
+        }
+        const origin = `${req.protocol}://${req.get('host')}`;
+        const portal = await getStripe().billingPortal.sessions.create({
+            customer: sub.stripe_customer_id,
+            return_url: `${origin}/profile.html`,
+        });
+        res.json({ url: portal.url });
+    } catch (err) {
+        console.error('portal-session failed:', err.message);
+        res.status(500).json({ error: err.message || 'Could not open billing portal.' });
+    }
+});
 
 const staticRoot = path.join(__dirname);
 app.use(express.static(staticRoot));
@@ -179,6 +299,38 @@ app.post('/api/plan', async (req, res) => {
         return res.status(400).json({ error: 'conversation must end with a user message' });
     }
 
+    /**
+     * The AI Planner is the one feature with a real per-use cost (Claude API
+     * calls), so it gets one free conversation per account, then requires an
+     * active subscription. This check MUST happen before any SSE headers are
+     * sent — once `Content-Type: text/event-stream` goes out, the client's
+     * stream parser can no longer read a plain JSON error body.
+     */
+    let trialAlreadyUsed = false;
+    try {
+        const supabase = getSupabaseAdmin();
+        const [subRes, userRes] = await Promise.all([
+            supabase.from('subscriptions').select('status').eq('user_id', req.userId).maybeSingle(),
+            supabase.from('app_users').select('planner_trial_used').eq('id', req.userId).maybeSingle(),
+        ]);
+        // PostgREST returns {data: null, error} on failure — it does not throw.
+        // A missing/broken table must fail CLOSED (block access), never silently
+        // fall through as "no subscription, trial not used yet" (free access).
+        if (subRes.error) throw subRes.error;
+        if (userRes.error) throw userRes.error;
+        const isSubscribed = subRes.data && subRes.data.status === 'active';
+        trialAlreadyUsed = !!(userRes.data && userRes.data.planner_trial_used);
+        if (!isSubscribed && trialAlreadyUsed) {
+            return res.status(402).json({
+                error: 'upgrade_required',
+                message: 'You’ve used your free AI Planner conversation — subscribe to keep planning.',
+            });
+        }
+    } catch (err) {
+        console.error('planner trial/subscription check failed:', err.message);
+        return res.status(500).json({ error: 'Could not verify your plan access — try again.' });
+    }
+
     res.set({
         'Content-Type': 'text/event-stream',
         'Cache-Control': 'no-cache, no-transform',
@@ -205,6 +357,10 @@ app.post('/api/plan', async (req, res) => {
 
     try {
         await tripPlanner.runPlan({ messages, context: { origin }, send, signal: ac.signal });
+        // Idempotent — marks the free trial spent. Harmless no-op for an
+        // already-subscribed user, since their access never depends on this flag.
+        getSupabaseAdmin().from('app_users').update({ planner_trial_used: true }).eq('id', req.userId)
+            .then(() => {}, err => console.error('failed to mark planner trial used:', err.message));
     } catch (err) {
         send('error', { message: err && err.message ? err.message : 'Planner failed.' });
     } finally {
@@ -507,6 +663,25 @@ app.get('/api/compare-airlines/day', async (req, res) => {
         });
     } catch (err) {
         res.status(502).json({ error: err.message || 'compare-airlines/day failed', code: err.code || 'UNKNOWN' });
+    }
+});
+
+app.get('/api/account', async (req, res) => {
+    try {
+        const supabase = getSupabaseAdmin();
+        const { data: sub, error: subErr } = await supabase.from('subscriptions').select('status, current_period_end').eq('user_id', req.userId).maybeSingle();
+        if (subErr) throw subErr;
+        const { data: userRow, error: userErr } = await supabase.from('app_users').select('planner_trial_used').eq('id', req.userId).maybeSingle();
+        if (userErr) throw userErr;
+        res.json({
+            email: req.userEmail,
+            subscriptionStatus: sub ? sub.status : 'none',
+            currentPeriodEnd: sub ? sub.current_period_end : null,
+            plannerTrialUsed: !!(userRow && userRow.planner_trial_used),
+        });
+    } catch (err) {
+        console.error('account fetch failed:', err.message);
+        res.status(500).json({ error: 'Could not load account details.' });
     }
 });
 
