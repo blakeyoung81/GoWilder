@@ -1367,6 +1367,22 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (err) { console.warn('share decode failed', err); }
     });
 
+    // Returning from a successful Stripe Checkout (?upgraded=1): confirm it
+    // worked — without this, a paying customer lands back with no indication
+    // their subscription is active. Strip the param so refreshes don't re-toast.
+    if (new URLSearchParams(window.location.search).get('upgraded') === '1') {
+        const params = new URLSearchParams(window.location.search);
+        params.delete('upgraded');
+        const qs = params.toString();
+        history.replaceState(null, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+        const toast = document.createElement('div');
+        toast.className = 'upgrade-toast';
+        toast.innerHTML = '<i class="ph-fill ph-check-circle" aria-hidden="true"></i> You\'re subscribed — unlimited AI trip planning unlocked.';
+        document.body.appendChild(toast);
+        setTimeout(() => toast.classList.add('is-visible'), 50);
+        setTimeout(() => { toast.classList.remove('is-visible'); setTimeout(() => toast.remove(), 400); }, 6000);
+    }
+
     // Delegated handler: "Upgrade" CTA on the AI Planner paywall panel.
     document.addEventListener('click', async e => {
         const upgradeBtn = e.target.closest && e.target.closest('.paywall-panel__cta');

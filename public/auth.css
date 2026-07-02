@@ -121,3 +121,18 @@
     border: none; border-radius: var(--radius-sm, 8px);
     padding: 11px 20px; cursor: pointer;
 }
+
+/* Post-checkout success toast (shown once when returning with ?upgraded=1). */
+.upgrade-toast {
+    position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 16px);
+    display: flex; align-items: center; gap: 8px;
+    background: var(--gw-green, #1f5d3a); color: #fff;
+    font-family: var(--font-header, 'Outfit', sans-serif);
+    font-weight: 600; font-size: .92rem;
+    padding: 12px 20px; border-radius: 999px;
+    box-shadow: 0 12px 30px -8px rgba(16, 24, 20, .35);
+    opacity: 0; transition: opacity .3s ease, transform .3s ease;
+    z-index: 3000; pointer-events: none;
+}
+.upgrade-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
+.upgrade-toast i { font-size: 18px; }

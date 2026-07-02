@@ -187,7 +187,15 @@ app.post('/api/checkout/portal-session', async (req, res) => {
     }
 });
 
-const staticRoot = path.join(__dirname);
+/**
+ * Static assets live in public/ — ONLY that directory is web-served. Serving
+ * the repo root exposed server source (server.js, lib/*) as downloadable
+ * files on Vercel, whose edge serves static files before Express runs.
+ * On Vercel, a `public` directory with no build command automatically
+ * becomes the static output root, which is what actually fixes it there;
+ * this express.static keeps local dev identical.
+ */
+const staticRoot = path.join(__dirname, 'public');
 app.use(express.static(staticRoot));
 
 /** Pretty URLs on Vercel and locally */
@@ -1144,6 +1152,14 @@ app.get('/api/stay-the-night', async (req, res) => {
         console.error('Stay-the-night search failed:', e);
         res.status(500).json({ error: e.message || 'Stay-the-night search failed' });
     }
+});
+
+/** Anything that fell through every route above: styled 404 for pages, JSON for API paths. */
+app.use((req, res) => {
+    if (req.path.startsWith('/api/')) {
+        return res.status(404).json({ error: 'not_found' });
+    }
+    res.status(404).sendFile(path.join(staticRoot, '404.html'));
 });
 
 module.exports = app;
