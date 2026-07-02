@@ -204,13 +204,40 @@ function showConfigError(message) {
     wrap.classList.add('is-open');
 }
 
-function showGate() {
+function showGate(errorMessage) {
     const wrap = buildModal();
     wrap.classList.add('is-open');
+    if (errorMessage) {
+        const errorEl = wrap.querySelector('.auth-modal__error');
+        errorEl.textContent = errorMessage;
+        errorEl.hidden = false;
+    }
     if (!sessionPromise) {
         sessionPromise = new Promise(resolve => { resolveGate = resolve; });
     }
     return sessionPromise;
+}
+
+/**
+ * Supabase appends ?error=&error_code=&error_description= to the redirect
+ * URL when an OAuth callback fails (e.g. bad_oauth_state if the flow sat
+ * open too long). Left unhandled, the user just sees the generic sign-in
+ * modal with no explanation, AND the stale error/token debris stays in the
+ * URL — polluting the redirectTo of the next attempt. Surface the reason
+ * and clean the URL so a retry starts fresh.
+ */
+function consumeOAuthError() {
+    const params = new URLSearchParams(window.location.search);
+    const errorCode = params.get('error_code');
+    const errorDescription = params.get('error_description');
+    if (!errorCode && !params.get('error')) return null;
+
+    history.replaceState(null, '', window.location.pathname);
+
+    if (errorCode === 'bad_oauth_state') {
+        return 'That Google sign-in link expired before you finished — click "Continue with Google" again.';
+    }
+    return (errorDescription ? errorDescription.replace(/\+/g, ' ') : null) || 'Google sign-in didn\'t complete — try again.';
 }
 
 /** Ensures a session exists before proceeding; blocks with the modal if not. */
@@ -266,11 +293,12 @@ function wrapFetch() {
 
 async function init() {
     wrapFetch();
+    const oauthError = consumeOAuthError();
     try {
         const client = await getClient();
         const session = await getSession();
         updateNavUI(session);
-        if (!session) showGate();
+        if (!session) showGate(oauthError);
 
         client.auth.onAuthStateChange((_event, session) => {
             updateNavUI(session);
