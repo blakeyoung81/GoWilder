@@ -124,9 +124,20 @@ input:focus-visible,
 }
 
 .nav-brand h1 {
-    font-size: 22px;
+    font-size: 20px;
     font-weight: 700;
     letter-spacing: -0.5px;
+    display: flex;
+    flex-direction: column;
+    line-height: 1.05;
+    white-space: nowrap;
+}
+.brand-sub {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: .16em;
+    text-transform: uppercase;
+    color: var(--gw-amber, #C77B30);
 }
 
 .nav-links {
@@ -2646,7 +2657,7 @@ input:focus-visible,
 }
 
 /* ============================================================================
-   GoWilder UI refresh v2 — AI Trip Architect chat + global polish
+   Go Wild Flight Finder UI refresh v2 — AI Trip Architect chat + global polish
    (Appended; intentionally overrides earlier rules where it improves things.)
    ========================================================================== */
 
@@ -2817,7 +2828,7 @@ body { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; 
 .planner-md .planner-table td:first-child, .planner-md .planner-table th:first-child { white-space: normal; }
 
 /* ============================================================================
-   GoWilder UI v3 — feature-grid landing, result availability chips, declutter
+   Go Wild Flight Finder UI v3 — feature-grid landing, result availability chips, declutter
    ========================================================================== */
 
 /* Make is-hidden a universal, reliable hide (was only defined per-element). */

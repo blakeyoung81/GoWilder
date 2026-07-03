@@ -342,7 +342,7 @@ function plannerPaywallHtml() {
 <div class="paywall-panel">
   <i class="ph ph-sparkle" aria-hidden="true"></i>
   <h3>You've used your free trip plan</h3>
-  <p>Subscribe to keep planning unlimited GoWild adventures with the AI Trip Architect. Every other search tool on GoWilder stays free.</p>
+  <p>Subscribe to keep planning unlimited GoWild adventures with the AI Trip Architect. Every other search tool on Go Wild Flight Finder stays free.</p>
   <button type="button" class="paywall-panel__cta">Upgrade to continue</button>
 </div>`;
 }
@@ -406,7 +406,7 @@ function plannerShareDocument(options, summary) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GoWilder — your trip plan</title>
+<title>Go Wild Flight Finder — your trip plan</title>
 <script src="https://unpkg.com/@phosphor-icons/web" defer><\/script>
 <style>${ITINERARY_SHARE_CSS}</style>
 </head>
@@ -414,7 +414,7 @@ function plannerShareDocument(options, summary) {
 <div class="share-wrap">
   <div class="share-head">
     <div class="share-logo"><i class="ph-fill ph-airplane-takeoff"></i></div>
-    <div class="share-brand">GoWilder</div>
+    <div class="share-brand">Go Wild Flight Finder</div>
   </div>
   <p class="share-sub">${sub}</p>
   ${cards}
@@ -836,7 +836,7 @@ function emptyHomeStateHtml() {
             </div>
             <h3 class="results-empty__title">Pick a day, run one search</h3>
             <p class="results-empty__lead">
-                GoWilder scans multiple destinations at once for the fare tier Frontier returned — fewer taps, quicker comparisons.
+                Go Wild Flight Finder scans multiple destinations at once for the fare tier Frontier returned — fewer taps, quicker comparisons.
             </p>
             <ol class="results-empty__steps">
                 <li>

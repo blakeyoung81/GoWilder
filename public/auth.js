@@ -75,7 +75,7 @@ function buildModal() {
       <div class="auth-modal" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
         <div class="auth-modal__brand">
           <i class="ph-fill ph-airplane-tilt" aria-hidden="true"></i>
-          <span>GoWilder</span>
+          <span>Go Wild Flight Finder</span>
         </div>
         <h2 id="auth-modal-title" class="auth-modal__title">Sign in to search</h2>
         <p class="auth-modal__sub">Free to browse fares. Takes ten seconds.</p>
@@ -196,7 +196,7 @@ function showConfigError(message) {
       <div class="auth-modal" role="alertdialog" aria-modal="true">
         <div class="auth-modal__brand">
           <i class="ph-fill ph-airplane-tilt" aria-hidden="true"></i>
-          <span>GoWilder</span>
+          <span>Go Wild Flight Finder</span>
         </div>
         <h2 class="auth-modal__title">Sign-in unavailable</h2>
         <p class="auth-modal__sub">${message || 'Something is misconfigured — please try again shortly.'}</p>
@@ -309,7 +309,7 @@ async function init() {
     } catch (err) {
         // Auth itself is broken (missing config, network down, etc.) — fail
         // CLOSED. Never let a setup error silently unlock the whole site.
-        console.error('GoWilder auth failed to initialize:', err.message);
+        console.error('Go Wild Flight Finder auth failed to initialize:', err.message);
         showConfigError(err.message);
         return;
     }
