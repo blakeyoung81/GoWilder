@@ -6,6 +6,7 @@ VENV="${ROOT}/.venv-letsfg"
 python3 -m venv "$VENV"
 "${VENV}/bin/pip" install --upgrade pip
 "${VENV}/bin/pip" install 'letsfg>=2026.5.0'
+"${VENV}/bin/pip" install curl_cffi  # Chrome-TLS Frontier fetches (lib/frontierFaresHttp.js)
 "${VENV}/bin/playwright" install chromium
 if command -v playwright >/dev/null 2>&1; then
   playwright install-deps chromium || true
