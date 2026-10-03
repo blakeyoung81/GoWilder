@@ -23,6 +23,7 @@ const path = require('path');
 const { getFrontierRouteModel } = require('./frontierRoutes');
 const {
     clearFrontierCache,
+    proxyStatus,
     FrontierError,
 } = require('./lib/frontierFaresHttp');
 const { openStore } = require('./lib/gowildStore');
@@ -213,6 +214,9 @@ app.get('/', (_req, res) => {
 });
 app.get('/cheapest', (_req, res) => {
     res.sendFile(path.join(staticRoot, 'cheapest.html'));
+});
+app.get('/anywhere', (_req, res) => {
+    res.sendFile(path.join(staticRoot, 'anywhere.html'));
 });
 app.get('/gowild', (_req, res) => {
     res.sendFile(path.join(staticRoot, 'gowild.html'));
@@ -804,6 +808,102 @@ app.post('/api/gowild/sweep', async (req, res) => {
         res.status(500).json({ error: err.message || 'sweep failed' });
     }
 });
+
+/**
+ * GET /api/anywhere?origin=XNA&date=YYYY-MM-DD[&force=1] — SSE.
+ * "Where can I fly from X on this day?" Searches every Frontier destination
+ * reachable nonstop from the origin or one stop via its nonstop hubs,
+ * streaming each destination as it lands. Every result goes through the
+ * shared SQLite cache, so repeat searches are instant. If every egress IP is
+ * rate-limited, the stream emits `waiting` and resumes when one cools down.
+ */
+function anywhereDestinations(origin) {
+    const model = frontierRoutesModel();
+    const direct = (model.getRoutesPayload(origin) || { outbound: [] }).outbound.map(a => a.code);
+    const out = new Set(direct);
+    for (const hub of direct) {
+        const viaHub = (model.getRoutesPayload(hub) || { outbound: [] }).outbound.map(a => a.code);
+        for (const c of viaHub) out.add(c);
+    }
+    out.delete(origin);
+    return [...out];
+}
+
+app.get('/api/anywhere', async (req, res) => {
+    const origin = cleanIata(req.query.origin);
+    const isoDate = normalizeIsoDate(req.query.date);
+    if (origin.length !== 3 || !isoDate) {
+        return res.status(400).json({ error: 'origin (IATA) and date (YYYY-MM-DD) are required' });
+    }
+    const force = /^(1|true|yes)$/i.test(String(req.query.force || ''));
+    const dests = anywhereDestinations(origin);
+    if (!dests.length) return res.status(404).json({ error: `No Frontier routes known from ${origin}` });
+
+    res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
+    const send = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    let closed = false;
+    req.on('close', () => { closed = true; });
+
+    const model = frontierRoutesModel();
+    const nameOf = code => {
+        const a = model.listAirports().find(x => x.code === code);
+        return a ? a.city || a.name : code;
+    };
+    send('start', { origin, date: isoDate, total: dests.length });
+
+    let done = 0;
+    let found = 0;
+    const queue = [...dests];
+    const worker = async () => {
+        while (queue.length && !closed) {
+            const destination = queue.shift();
+            for (;;) {
+                try {
+                    const { flights, source } = await cache.getOrFetch({ origin, destination, isoDate, force });
+                    const list = (flights || []).filter(f => !f.legs || !f.legs[0] || String(f.legs[0].departureDate).slice(0, 10) === isoDate);
+                    if (list.length) {
+                        found++;
+                        send('destination', {
+                            destination,
+                            city: nameOf(destination),
+                            source,
+                            flights: list.map(f => ({
+                                departureTime: f.departureTime,
+                                arrivalTime: f.arrivalTime,
+                                duration: f.duration,
+                                stopsText: f.stopsText,
+                                standardFare: f.standardFare ?? f.price ?? null,
+                                goWildFare: f.goWildFare ?? null,
+                                goWildSeatsRemaining: f.goWildSeatsRemaining || 0,
+                                legs: f.legs || [],
+                            })),
+                        });
+                    }
+                    break;
+                } catch (err) {
+                    if (err.code === 'RATE_LIMITED' && !closed) {
+                        const wait = Math.max(30, err.retryAfterSec || 60);
+                        send('waiting', { seconds: wait, egress: proxyStatus() });
+                        await new Promise(r => setTimeout(r, wait * 1000));
+                        continue;
+                    }
+                    send('destination_error', { destination, error: err.message });
+                    break;
+                }
+            }
+            done++;
+            send('progress', { completed: done, total: dests.length, found });
+        }
+    };
+    const workers = Math.max(1, Math.min(4, Number(process.env.ANYWHERE_WORKERS) || 2));
+    await Promise.all(Array.from({ length: workers }, worker));
+    if (!closed) {
+        send('complete', { completed: done, total: dests.length, found });
+        res.end();
+    }
+});
+
+app.get('/api/egress', (_req, res) => res.json({ egress: proxyStatus() }));
 
 app.get('/api/routes', (req, res) => {
     const raw = req.query.origin || 'DEN';

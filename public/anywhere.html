@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Every Frontier destination from your airport on one day, cheapest first.">
+    <meta name="theme-color" content="#FAF9F5">
+    <title>Anywhere — Go Wild Flight Finder</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <script src="https://unpkg.com/@phosphor-icons/web" defer></script>
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="styles.css?v=2">
+    <link rel="stylesheet" href="auth.css?v=1">
+</head>
+<body>
+    <nav class="navbar glass-nav">
+        <div class="nav-container">
+            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
+                <i class="ph-fill ph-airplane-tilt brand-icon" aria-hidden="true"></i>
+                <h1>Go Wild<span class="brand-sub">Flight Finder</span></h1>
+            </a>
+
+            <div class="nav-links desktop-only">
+                <a href="index.html" class="nav-item">Home</a>
+                <a href="anywhere.html" class="nav-item active"><i class="ph ph-globe-hemisphere-west" aria-hidden="true"></i> Anywhere</a>
+                <a href="cheapest.html" class="nav-item"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Cheapest Month</a>
+                <a href="routes.html" class="nav-item"><i class="ph ph-map-trifold" aria-hidden="true"></i> Routes</a>
+                <a href="day-trips.html" class="nav-item"><i class="ph ph-sun" aria-hidden="true"></i> Day Trips</a>
+                <a href="gowild.html" class="nav-item"><i class="ph-fill ph-lightning" aria-hidden="true"></i> GoWild Library</a>
+                <a href="skiplag.html" class="nav-item"><i class="ph ph-detective" aria-hidden="true"></i> Skiplag</a>
+                <a href="stay-the-night.html" class="nav-item"><i class="ph ph-moon-stars" aria-hidden="true"></i> Stay the Night</a>
+                <a href="index.html?view=planner" class="nav-item ai-feature"><i class="ph ph-sparkle" aria-hidden="true"></i> Trip Planner <span class="badge">AI</span></a>
+            </div>
+
+            <div class="nav-user desktop-only">
+                <a href="profile.html" class="user-profile-btn">
+                    <div class="avatar">B</div>
+                    <span>Blake Young</span>
+                    <i class="ph ph-caret-down" aria-hidden="true"></i>
+                </a>
+            </div>
+
+            <button type="button" class="mobile-menu-btn mobile-only" aria-label="Open menu" aria-expanded="false" aria-controls="mobile-drawer">
+                <i class="ph ph-list" aria-hidden="true"></i>
+            </button>
+        </div>
+    </nav>
+
+    <div class="mobile-drawer-overlay" id="mobile-drawer-overlay" aria-hidden="true"></div>
+    <aside class="mobile-drawer" id="mobile-drawer" aria-hidden="true">
+        <div class="mobile-drawer__header">
+            <span class="mobile-drawer__title">Menu</span>
+            <button type="button" class="mobile-drawer__close" id="mobile-drawer-close" aria-label="Close menu">
+                <i class="ph ph-x" aria-hidden="true"></i>
+            </button>
+        </div>
+        <nav class="mobile-drawer__nav" aria-label="Primary">
+            <a href="index.html" class="mobile-drawer__link">Home</a>
+            <a href="anywhere.html" class="mobile-drawer__link mobile-drawer__link--active"><i class="ph ph-globe-hemisphere-west" aria-hidden="true"></i> Anywhere</a>
+            <a href="cheapest.html" class="mobile-drawer__link"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Cheapest Month</a>
+            <a href="routes.html" class="mobile-drawer__link"><i class="ph ph-map-trifold" aria-hidden="true"></i> Routes</a>
+            <a href="day-trips.html" class="mobile-drawer__link"><i class="ph ph-sun" aria-hidden="true"></i> Day Trips</a>
+            <a href="gowild.html" class="mobile-drawer__link"><i class="ph-fill ph-lightning" aria-hidden="true"></i> GoWild Library</a>
+            <a href="skiplag.html" class="mobile-drawer__link"><i class="ph ph-detective" aria-hidden="true"></i> Skiplag</a>
+            <a href="stay-the-night.html" class="mobile-drawer__link"><i class="ph ph-moon-stars" aria-hidden="true"></i> Stay the Night</a>
+            <a href="index.html?view=planner" class="mobile-drawer__link"><i class="ph ph-sparkle" aria-hidden="true"></i> Trip Planner <span class="badge-inline">AI</span></a>
+            <a href="profile.html" class="mobile-drawer__link">Profile</a>
+            <a href="profile.html#notifications" class="mobile-drawer__link">Notifications</a>
+        </nav>
+        <button type="button" class="mobile-drawer__signout" onclick="window.location.href='index.html'">Sign out</button>
+    </aside>
+
+    <main class="static-main">
+        <header class="glass-panel" style="padding:22px 24px;margin-bottom:20px;border-radius:var(--radius-lg);">
+            <p class="results-eyebrow" style="margin-bottom:6px;">Frontier · every destination</p>
+            <h2 style="font-size:1.75rem;margin-bottom:10px;">Anywhere</h2>
+            <p class="static-page-lead" style="margin-bottom:0;">
+                Pick where you're leaving from and a day. We search every Frontier destination you can reach (nonstop or one stop via your hub) and stream them in cheapest-first. GoWild seats are highlighted.
+            </p>
+        </header>
+
+        <section class="glass-panel aw-form" style="border-radius:var(--radius-lg);">
+            <label>From<input id="aw-origin" class="search-input" maxlength="3" value="XNA"></label>
+            <label>Date<input id="aw-date" class="search-input" type="date"></label>
+            <label class="aw-check"><input id="aw-gw" type="checkbox"> GoWild seats only</label>
+            <label class="aw-check"><input id="aw-force" type="checkbox"> Refresh live</label>
+            <button id="aw-go" class="btn-primary" type="button"><i class="ph ph-magnifying-glass" aria-hidden="true"></i> Search everywhere</button>
+            <button id="aw-stop" class="aw-stop" type="button" hidden>Stop</button>
+        </section>
+
+        <div id="aw-status" class="aw-status" aria-live="polite"></div>
+        <div class="aw-bar"><div id="aw-bar"></div></div>
+        <div id="aw-results" class="aw-results"></div>
+    </main>
+
+    <style>
+        .aw-form { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; padding:18px 20px; margin-bottom:16px; }
+        .aw-form label { display:flex; flex-direction:column; gap:6px; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); }
+        .aw-form .search-input { width:150px; text-transform:uppercase; }
+        .aw-form .aw-check { flex-direction:row; align-items:center; text-transform:none; letter-spacing:0; font-size:.95rem; color:var(--text-main); padding-bottom:10px; }
+        .aw-form .btn-primary { width:auto; }
+        .aw-stop { padding:10px 16px; border-radius:var(--radius-md); border:1px solid var(--border-subtle); background:transparent; color:var(--text-main); cursor:pointer; }
+        .aw-status { color:var(--text-muted); margin:6px 2px 8px; min-height:1.3em; }
+        .aw-bar { height:4px; background:var(--border-subtle); border-radius:4px; overflow:hidden; margin-bottom:16px; }
+        .aw-bar > div { height:100%; width:0; background:var(--primary); transition:width .3s; }
+        .aw-results { display:grid; gap:10px; }
+        .aw-card { display:grid; grid-template-columns: 1fr auto; gap:6px 16px; padding:14px 18px; border-radius:var(--radius-md); background:var(--bg-glass-heavy, #fff); border:1px solid var(--border-subtle); text-decoration:none; color:inherit; }
+        .aw-card:hover { border-color:var(--primary); }
+        .aw-dest { font-family:var(--font-header); font-size:1.15rem; font-weight:600; }
+        .aw-dest small { color:var(--text-muted); font-weight:400; font-size:.85rem; margin-left:6px; }
+        .aw-meta { color:var(--text-muted); font-size:.88rem; }
+        .aw-price { text-align:right; font-family:var(--font-header); font-weight:600; font-size:1.2rem; }
+        .aw-gw { display:inline-block; margin-top:2px; padding:2px 8px; border-radius:999px; background:var(--gw-green, #1f7a4d); color:#fff; font-size:.8rem; font-weight:600; }
+        .aw-std { color:var(--text-muted); font-size:.85rem; }
+        @media (max-width:600px){ .aw-form .search-input{width:100%;} .aw-form label{flex:1 1 45%;} }
+    </style>
+
+    <script>
+    (function () {
+        const $ = id => document.getElementById(id);
+        const params = new URLSearchParams(location.search);
+        const tomorrow = new Date(Date.now() + 864e5);
+        $('aw-date').value = params.get('date') || tomorrow.toLocaleDateString('en-CA');
+        if (params.get('origin')) $('aw-origin').value = params.get('origin');
+        let es = null, rows = [];
+
+        const money = n => n == null ? '—' : '$' + Number(n).toFixed(2);
+        const best = f => ($('aw-gw').checked ? f.goWildFare : Math.min(...[f.goWildFare, f.standardFare].filter(v => v != null)));
+        function bookUrl(o, d, iso) {
+            const dt = new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
+            return `https://booking.flyfrontier.com/Flight/InternalSelect?o1=${o}&d1=${d}&dd1=${encodeURIComponent(dt)}&ADT=1&mon=true&promo=&ftype=GW`;
+        }
+        function render() {
+            const gwOnly = $('aw-gw').checked;
+            const list = rows
+                .map(r => ({ ...r, flights: r.flights.filter(f => !gwOnly || f.goWildFare != null) }))
+                .filter(r => r.flights.length)
+                .map(r => ({ ...r, top: r.flights.slice().sort((a, b) => best(a) - best(b))[0] }))
+                .sort((a, b) => best(a.top) - best(b.top));
+            const o = $('aw-origin').value.toUpperCase(), iso = $('aw-date').value;
+            $('aw-results').innerHTML = list.map(r => `
+                <a class="aw-card" href="${bookUrl(o, r.destination, iso)}" target="_blank" rel="noopener">
+                    <div>
+                        <div class="aw-dest">${r.destination}<small>${r.city || ''}</small></div>
+                        <div class="aw-meta">${r.top.departureTime} → ${r.top.arrivalTime} · ${r.top.stopsText} · ${r.top.duration}${r.flights.length > 1 ? ` · ${r.flights.length} options` : ''}</div>
+                    </div>
+                    <div class="aw-price">
+                        ${r.top.goWildFare != null ? `<div class="aw-gw">GoWild ${money(r.top.goWildFare)}${r.top.goWildSeatsRemaining ? ` · ${r.top.goWildSeatsRemaining} seats` : ''}</div>` : ''}
+                        <div class="${r.top.goWildFare != null ? 'aw-std' : ''}">${money(r.top.standardFare)}</div>
+                    </div>
+                </a>`).join('');
+        }
+        function stop() { if (es) es.close(); es = null; $('aw-go').disabled = false; $('aw-stop').hidden = true; }
+        function go() {
+            stop(); rows = []; render();
+            const o = $('aw-origin').value.trim().toUpperCase(), iso = $('aw-date').value;
+            history.replaceState(null, '', `?origin=${o}&date=${iso}`);
+            $('aw-go').disabled = true; $('aw-stop').hidden = false;
+            $('aw-status').textContent = 'Starting…'; $('aw-bar').style.width = '0';
+            es = new EventSource(`/api/anywhere?origin=${o}&date=${iso}${$('aw-force').checked ? '&force=1' : ''}`);
+            es.addEventListener('start', e => { const d = JSON.parse(e.data); $('aw-status').textContent = `Searching ${d.total} destinations from ${o}…`; });
+            es.addEventListener('destination', e => { rows.push(JSON.parse(e.data)); render(); });
+            es.addEventListener('progress', e => { const d = JSON.parse(e.data); $('aw-bar').style.width = (100 * d.completed / d.total) + '%'; $('aw-status').textContent = `${d.completed} of ${d.total} checked · ${d.found} with flights`; });
+            es.addEventListener('waiting', e => { const d = JSON.parse(e.data); $('aw-status').textContent = `Frontier is rate-limiting — resuming in ~${Math.ceil(d.seconds / 60)} min (results so far are below)`; });
+            es.addEventListener('complete', e => { const d = JSON.parse(e.data); $('aw-status').textContent = `Done — ${d.found} destinations with flights out of ${d.total}.`; stop(); });
+            es.onerror = () => { if (es && es.readyState === EventSource.CLOSED) { $('aw-status').textContent += ' (connection closed)'; stop(); } };
+        }
+        $('aw-go').addEventListener('click', go);
+        $('aw-stop').addEventListener('click', () => { stop(); $('aw-status').textContent += ' — stopped'; });
+        $('aw-gw').addEventListener('change', render);
+        if (params.get('origin') && params.get('date')) go();
+    })();
+    </script>
+
+    <script>
+        (function () {
+            function openDrawer() {
+                var d = document.getElementById('mobile-drawer');
+                var o = document.getElementById('mobile-drawer-overlay');
+                var b = document.querySelector('.mobile-menu-btn');
+                if (!d || !o) return;
+                d.classList.add('is-open');
+                o.classList.add('is-visible');
+                d.setAttribute('aria-hidden', 'false');
+                o.setAttribute('aria-hidden', 'false');
+                document.body.classList.add('menu-open');
+                if (b) b.setAttribute('aria-expanded', 'true');
+            }
+            function closeDrawer() {
+                var d = document.getElementById('mobile-drawer');
+                var o = document.getElementById('mobile-drawer-overlay');
+                var b = document.querySelector('.mobile-menu-btn');
+                if (!d || !o) return;
+                d.classList.remove('is-open');
+                o.classList.remove('is-visible');
+                d.setAttribute('aria-hidden', 'true');
+                o.setAttribute('aria-hidden', 'true');
+                document.body.classList.remove('menu-open');
+                if (b) b.setAttribute('aria-expanded', 'false');
+            }
+            document.addEventListener('DOMContentLoaded', function () {
+                var menuBtn = document.querySelector('.mobile-menu-btn');
+                var closeBtn = document.getElementById('mobile-drawer-close');
+                var overlay = document.getElementById('mobile-drawer-overlay');
+                menuBtn && menuBtn.addEventListener('click', function () {
+                    var open = menuBtn.getAttribute('aria-expanded') === 'true';
+                    open ? closeDrawer() : openDrawer();
+                });
+                closeBtn && closeBtn.addEventListener('click', closeDrawer);
+                overlay && overlay.addEventListener('click', closeDrawer);
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') closeDrawer();
+                });
+            });
+        })();
+    </script>
+
+    <p class="legal-disclaimer">Go Wild Flight Finder is not affiliated with, endorsed by, or sponsored by Frontier Airlines. &quot;Frontier&quot; and &quot;GoWild!&quot; are trademarks of Frontier Airlines, Inc. Fare data is sourced from Frontier's public booking site.</p>
+
+    <script type="module" src="auth.js?v=1"></script>
+</body>
+</html>
+
+

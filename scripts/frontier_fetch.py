@@ -5,7 +5,7 @@ like Node/requests after a handful of searches; impersonating Chrome is what
 the LetsFG Frontier connector did. Fresh session per call, so concurrent
 searches never share server-side search state.
 
-Usage: python frontier_fetch.py <url>   ->  prints {"status": int, "body": str}
+Usage: python frontier_fetch.py <url> [proxy]   ->  prints {"status": int, "body": str}
 """
 import json
 import sys
@@ -13,7 +13,8 @@ import sys
 from curl_cffi import requests
 
 url = sys.argv[1]
-session = requests.Session(impersonate="chrome")
+proxy = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] != "direct" else None
+session = requests.Session(impersonate="chrome", proxy=proxy)
 try:
     res = session.get(url, timeout=30, allow_redirects=True,
                       headers={"Referer": "https://www.flyfrontier.com/"})
