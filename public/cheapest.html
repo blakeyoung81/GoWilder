@@ -613,20 +613,20 @@
                    filter. */
                 const url = new URL(window.location.href);
                 const fromQs = url.searchParams.get('airlines');
-                const fromLs = localStorage.getItem('cm.carriers');
+                const fromLs = localStorage.getItem('cm.carriers.v2');
                 let codes;
                 if (fromQs != null) {
                     codes = fromQs.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
                 } else if (fromLs != null) {
                     codes = fromLs.split(',').map(s => s.trim().toUpperCase()).filter(Boolean);
                 } else {
-                    codes = CARRIERS.map(c => c.code);
+                    codes = ['F9']; // Frontier-only by default
                 }
                 selectedCarriers.clear();
                 for (const c of codes) if (CARRIERS.some(x => x.code === c)) selectedCarriers.add(c);
             }
             function persistCarrierSelection() {
-                localStorage.setItem('cm.carriers', getSelectedCarriers().join(','));
+                localStorage.setItem('cm.carriers.v2', getSelectedCarriers().join(','));
             }
 
             function buildCarrierPicker() {
@@ -1660,10 +1660,9 @@
                     goWildOnly: gw ? '1' : '0',
                     stream: '1',
                 };
-                /* Frontier-month scrapes hit booking.flyfrontier.com sequentially per worker.
-                   When LetsFG isn't also running locally, crank parallelism up so the SSE
-                   month sweep finishes noticeably faster on wide date windows. */
-                if (!wantsOthers) qsParams.concurrency = '6';
+                /* Keep Frontier parallelism low — bursts of 6 get the IP blocked
+                   (HTTP 406) by Frontier's bot protection. The server also throttles. */
+                if (!wantsOthers) qsParams.concurrency = '2';
                 if (force) qsParams.force = '1';
                 const qs = new URLSearchParams(qsParams).toString();
                 const url = `${API_BASE}/api/cheapest-month?${qs}`;

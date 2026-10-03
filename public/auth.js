@@ -32,9 +32,16 @@ async function getConfig() {
     return res.json();
 }
 
+let configPromise = null;
+const LOCAL_SESSION = { access_token: null, user: { email: 'local@localhost' } };
+async function isAuthDisabled() {
+    configPromise = configPromise || getConfig().catch(() => ({}));
+    return !!(await configPromise).authDisabled;
+}
+
 async function getClient() {
     if (supabase) return supabase;
-    const { supabaseUrl, supabaseAnonKey } = await getConfig();
+    const { supabaseUrl, supabaseAnonKey } = await (configPromise = configPromise || getConfig());
     if (!supabaseUrl || !supabaseAnonKey) {
         throw new Error('Sign-in is not configured yet.');
     }
@@ -45,6 +52,7 @@ async function getClient() {
 }
 
 async function getSession() {
+    if (await isAuthDisabled()) return LOCAL_SESSION;
     const client = await getClient();
     const { data } = await client.auth.getSession();
     return data.session || null;
@@ -292,6 +300,11 @@ function wrapFetch() {
 }
 
 async function init() {
+    if (await isAuthDisabled()) {
+        updateNavUI(LOCAL_SESSION);
+        notifyChange(LOCAL_SESSION);
+        return;
+    }
     wrapFetch();
     const oauthError = consumeOAuthError();
     try {

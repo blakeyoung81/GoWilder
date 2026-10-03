@@ -132,8 +132,15 @@ app.use(express.json({ limit: '1mb' }));
  * safe to expose client-side by design (access is enforced by Supabase's
  * Row Level Security, not by keeping this key secret).
  */
+// Local-only escape hatch: run the site without Supabase sign-in. Ignored on
+// hosted deploys so it can never unlock production.
+const LOCAL_NO_AUTH = /^(1|true|yes)$/i.test(process.env.LOCAL_NO_AUTH || '')
+    && !process.env.VERCEL && !process.env.RENDER;
+if (LOCAL_NO_AUTH) console.warn('LOCAL_NO_AUTH: sign-in disabled (local dev only)');
+
 app.get('/api/config', (_req, res) => {
     res.json({
+        authDisabled: LOCAL_NO_AUTH,
         supabaseUrl: process.env.SUPABASE_URL || null,
         supabaseAnonKey: process.env.SUPABASE_ANON_KEY || null,
     });
@@ -145,7 +152,9 @@ app.get('/api/config', (_req, res) => {
  * /api/plan, /api/cheapest-month, /api/gowild, /api/skiplag, etc. with no
  * per-route changes.
  */
-app.use('/api', requireAuth);
+app.use('/api', LOCAL_NO_AUTH
+    ? (req, _res, next) => { req.userId = 'local'; req.userEmail = 'local@localhost'; req.localNoAuth = true; next(); }
+    : requireAuth);
 
 app.post('/api/checkout/create-session', async (req, res) => {
     try {
@@ -315,7 +324,7 @@ app.post('/api/plan', async (req, res) => {
      * stream parser can no longer read a plain JSON error body.
      */
     let trialAlreadyUsed = false;
-    try {
+    if (!req.localNoAuth) try {
         const supabase = getSupabaseAdmin();
         const [subRes, userRes] = await Promise.all([
             supabase.from('subscriptions').select('status').eq('user_id', req.userId).maybeSingle(),
@@ -367,7 +376,7 @@ app.post('/api/plan', async (req, res) => {
         await tripPlanner.runPlan({ messages, context: { origin }, send, signal: ac.signal });
         // Idempotent — marks the free trial spent. Harmless no-op for an
         // already-subscribed user, since their access never depends on this flag.
-        getSupabaseAdmin().from('app_users').update({ planner_trial_used: true }).eq('id', req.userId)
+        if (!req.localNoAuth) getSupabaseAdmin().from('app_users').update({ planner_trial_used: true }).eq('id', req.userId)
             .then(() => {}, err => console.error('failed to mark planner trial used:', err.message));
     } catch (err) {
         send('error', { message: err && err.message ? err.message : 'Planner failed.' });
@@ -675,6 +684,9 @@ app.get('/api/compare-airlines/day', async (req, res) => {
 });
 
 app.get('/api/account', async (req, res) => {
+    if (req.localNoAuth) {
+        return res.json({ email: req.userEmail, subscriptionStatus: 'active', currentPeriodEnd: null, plannerTrialUsed: false });
+    }
     try {
         const supabase = getSupabaseAdmin();
         const { data: sub, error: subErr } = await supabase.from('subscriptions').select('status, current_period_end').eq('user_id', req.userId).maybeSingle();
