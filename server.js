@@ -153,9 +153,32 @@ app.get('/api/config', (_req, res) => {
  * /api/plan, /api/cheapest-month, /api/gowild, /api/skiplag, etc. with no
  * per-route changes.
  */
-app.use('/api', LOCAL_NO_AUTH
-    ? (req, _res, next) => { req.userId = 'local'; req.userEmail = 'local@localhost'; req.localNoAuth = true; next(); }
-    : requireAuth);
+/**
+ * Partner apps (e.g. the Blake & Daniela site) call a couple of read-only
+ * endpoints server-to-server with a shared secret instead of a user session.
+ * Only GET /api/search and GET /api/routes are reachable this way.
+ */
+const PARTNER_KEY = process.env.PARTNER_API_KEY || '';
+const PARTNER_PATHS = new Set(['/search', '/routes']);
+function partnerAuth(req, res, next) {
+    const sent = String(req.headers['x-partner-key'] || '');
+    if (!PARTNER_KEY || !sent) return next();
+    const a = Buffer.from(sent);
+    const b = Buffer.from(PARTNER_KEY);
+    const ok = a.length === b.length && require('crypto').timingSafeEqual(a, b);
+    if (!ok || req.method !== 'GET' || !PARTNER_PATHS.has(req.path)) {
+        return res.status(403).json({ error: 'partner_forbidden' });
+    }
+    req.userId = 'partner';
+    req.partner = true;
+    next();
+}
+
+app.use('/api', partnerAuth, (req, res, next) => {
+    if (req.partner) return next();
+    if (LOCAL_NO_AUTH) { req.userId = 'local'; req.userEmail = 'local@localhost'; req.localNoAuth = true; return next(); }
+    return requireAuth(req, res, next);
+});
 
 app.post('/api/checkout/create-session', async (req, res) => {
     try {
