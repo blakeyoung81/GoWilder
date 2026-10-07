@@ -7,3 +7,4 @@ server.log
 *.log
 .vercel
 .env*
+data/frontier-session.json*
