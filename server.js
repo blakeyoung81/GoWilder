@@ -43,6 +43,16 @@ const {
     streamSearchFromGowilderNet,
     normalizeGowilderNetFlight,
 } = require('./lib/gowilderNetClient');
+const {
+    getAirportTimezone,
+    isGoWildBlackoutDate,
+    getGoWildBookingWindow,
+    getAlternateAirports,
+    decorateFlightWithLinksAndMeta,
+    buildCompositeSplitFlight,
+    evaluateRoundTripOption,
+    createLiveTracker,
+} = require('./lib/tripOptimizer');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -64,6 +74,7 @@ const store = openStore();
 const cache = createGoWildCache(store);
 const crawler = createGoWildCrawler(store);
 const multiAirline = createMultiAirlineService(store);
+const liveTracker = createLiveTracker(store, cache);
 /**
  * The "cheapest month" view shows REAL Frontier fares, so it is backed by the
  * live Frontier HTTP cache (`cache`), not the multi-airline LetsFG path. The
@@ -259,6 +270,9 @@ app.get('/skiplag', (_req, res) => {
 });
 app.get('/stay-the-night', (_req, res) => {
     res.sendFile(path.join(staticRoot, 'stay-the-night.html'));
+});
+app.get('/optimizer', (_req, res) => {
+    res.sendFile(path.join(staticRoot, 'optimizer.html'));
 });
 
 function normalizeIsoDate(raw) {
@@ -936,11 +950,16 @@ app.get('/api/nearby-dates', async (req, res) => {
     }
 });
 
-app.get('/api/roundtrip', async (req, res) => {
+async function handleRoundTripOptimizer(req, res) {
     const origin = cleanIata(req.query.origin || 'XNA');
     const destination = cleanIata(req.query.destination || 'MIA');
     const outboundDate = normalizeIsoDate(req.query.outboundDate || req.query.date || '2026-10-29');
     const returnDate = normalizeIsoDate(req.query.returnDate || addDays(outboundDate || '2026-10-29', 3));
+    const force = parseBoolQuery(req.query.force || req.query.refresh, false);
+    const includeAlternates = parseBoolQuery(req.query.includeAlternates, true);
+    const includeExtendedReturn = parseBoolQuery(req.query.includeExtendedReturn, true);
+    const extendedReturnDate = normalizeIsoDate(req.query.extendedReturnDate || addDays(returnDate, 4));
+
     if (origin.length !== 3 || destination.length !== 3 || !outboundDate || !returnDate) {
         return res.status(400).json({ error: 'origin, destination, outboundDate, and returnDate are required' });
     }
@@ -949,36 +968,291 @@ app.get('/api/roundtrip', async (req, res) => {
     const primaryHub = cleanIata(req.query.hub) || directHubs[0] || 'DEN';
     const nextDay = addDays(outboundDate, 1);
 
+    const altAirports = includeAlternates ? getAlternateAirports(destination).filter(a => a.code !== destination) : [];
+
     try {
-        const [outboundDirect, hubLeg1, hubLeg2NextDay, returnDirect] = await Promise.all([
-            cache.getOrFetch({ origin, destination, isoDate: outboundDate }).catch(() => ({ flights: [] })),
+        const [
+            outboundDirect,
+            hubLeg1,
+            hubLeg2NextDay,
+            returnDirect,
+            extendedReturnDirect,
+            ...altResults
+        ] = await Promise.all([
+            cache.getOrFetch({ origin, destination, isoDate: outboundDate, force }).catch(() => ({ flights: [], meta: {} })),
             primaryHub !== destination
-                ? cache.getOrFetch({ origin, destination: primaryHub, isoDate: outboundDate }).catch(() => ({ flights: [] }))
-                : Promise.resolve({ flights: [] }),
+                ? cache.getOrFetch({ origin, destination: primaryHub, isoDate: outboundDate, force }).catch(() => ({ flights: [], meta: {} }))
+                : Promise.resolve({ flights: [], meta: {} }),
             primaryHub !== destination
-                ? cache.getOrFetch({ origin: primaryHub, destination, isoDate: nextDay }).catch(() => ({ flights: [] }))
-                : Promise.resolve({ flights: [] }),
-            cache.getOrFetch({ origin: destination, destination: origin, isoDate: returnDate }).catch(() => ({ flights: [] })),
+                ? cache.getOrFetch({ origin: primaryHub, destination, isoDate: nextDay, force }).catch(() => ({ flights: [], meta: {} }))
+                : Promise.resolve({ flights: [], meta: {} }),
+            cache.getOrFetch({ origin: destination, destination: origin, isoDate: returnDate, force }).catch(() => ({ flights: [], meta: {} })),
+            includeExtendedReturn && extendedReturnDate && extendedReturnDate !== returnDate
+                ? cache.getOrFetch({ origin: destination, destination: origin, isoDate: extendedReturnDate, force }).catch(() => ({ flights: [], meta: {} }))
+                : Promise.resolve({ flights: [], meta: {} }),
+            ...altAirports.flatMap(alt => [
+                cache.getOrFetch({ origin, destination: alt.code, isoDate: outboundDate, force }).catch(() => ({ flights: [], meta: {} })),
+                primaryHub !== alt.code
+                    ? cache.getOrFetch({ origin: primaryHub, destination: alt.code, isoDate: nextDay, force }).catch(() => ({ flights: [], meta: {} }))
+                    : Promise.resolve({ flights: [], meta: {} }),
+                cache.getOrFetch({ origin: alt.code, destination: origin, isoDate: returnDate, force }).catch(() => ({ flights: [], meta: {} })),
+            ]),
         ]);
+
+        const outDecorated = stripFareMeta(mapFlightFares(outboundDirect.flights || [], false)).map(f =>
+            decorateFlightWithLinksAndMeta(f, outboundDate, outboundDirect.meta?.lastScrapedAt)
+        );
+        const leg1Decorated = stripFareMeta(mapFlightFares(hubLeg1.flights || [], false)).map(f =>
+            decorateFlightWithLinksAndMeta(f, outboundDate, hubLeg1.meta?.lastScrapedAt)
+        );
+        const leg2Decorated = stripFareMeta(mapFlightFares(hubLeg2NextDay.flights || [], false)).map(f =>
+            decorateFlightWithLinksAndMeta(f, nextDay, hubLeg2NextDay.meta?.lastScrapedAt)
+        );
+        const retDecorated = stripFareMeta(mapFlightFares(returnDirect.flights || [], false)).map(f =>
+            decorateFlightWithLinksAndMeta(f, returnDate, returnDirect.meta?.lastScrapedAt)
+        );
+        const extRetDecorated = stripFareMeta(mapFlightFares(extendedReturnDirect.flights || [], false)).map(f =>
+            decorateFlightWithLinksAndMeta(f, extendedReturnDate, extendedReturnDirect.meta?.lastScrapedAt)
+        );
+
+        const options = [];
+        let optIdx = 1;
+
+        // 1. Single-ticket outbound + primary return
+        for (const outF of outDecorated) {
+            for (const retF of retDecorated) {
+                const ev = evaluateRoundTripOption({
+                    id: `opt-${optIdx++}`,
+                    label: `Single-Ticket ${origin} → ${destination} (${outboundDate}) + Return (${returnDate})`,
+                    strategy: 'single-ticket',
+                    outboundFlight: outF,
+                    returnFlight: retF,
+                    destinationIata: destination,
+                });
+                if (ev) options.push(ev);
+            }
+        }
+
+        // 2. 2-Ticket Hub Split outbound (e.g. XNA -> DEN on Thu + DEN -> MIA on Fri) + primary return
+        for (const l1 of leg1Decorated) {
+            for (const l2 of leg2Decorated) {
+                const comp = buildCompositeSplitFlight(l1, l2);
+                if (!comp) continue;
+                for (const retF of retDecorated) {
+                    const ev = evaluateRoundTripOption({
+                        id: `opt-${optIdx++}`,
+                        label: `2-Ticket Split via ${primaryHub} (${origin}→${primaryHub} ${outboundDate} + ${primaryHub}→${destination} ${nextDay}) + Return (${returnDate})`,
+                        strategy: 'split-ticket-hub',
+                        outboundFlight: comp,
+                        returnFlight: retF,
+                        destinationIata: destination,
+                    });
+                    if (ev) options.push(ev);
+                }
+            }
+        }
+
+        // 3. Alternate destination airports (FLL, PBI, MCO)
+        altAirports.forEach((alt, idx) => {
+            const altOutRaw = altResults[idx * 3] || { flights: [], meta: {} };
+            const altHubLeg2Raw = altResults[idx * 3 + 1] || { flights: [], meta: {} };
+            const altRetRaw = altResults[idx * 3 + 2] || { flights: [], meta: {} };
+
+            const altOutDec = stripFareMeta(mapFlightFares(altOutRaw.flights || [], false)).map(f =>
+                decorateFlightWithLinksAndMeta(f, outboundDate, altOutRaw.meta?.lastScrapedAt)
+            );
+            const altHubLeg2Dec = stripFareMeta(mapFlightFares(altHubLeg2Raw.flights || [], false)).map(f =>
+                decorateFlightWithLinksAndMeta(f, nextDay, altHubLeg2Raw.meta?.lastScrapedAt)
+            );
+            const altRetDec = stripFareMeta(mapFlightFares(altRetRaw.flights || [], false)).map(f =>
+                decorateFlightWithLinksAndMeta(f, returnDate, altRetRaw.meta?.lastScrapedAt)
+            );
+
+            // Use either return fromMIA (retDecorated) or return from alt airport (altRetDec)
+            const candidateReturns = [...retDecorated, ...altRetDec];
+
+            for (const outF of altOutDec) {
+                for (const retF of candidateReturns) {
+                    const ev = evaluateRoundTripOption({
+                        id: `opt-${optIdx++}`,
+                        label: `Alternate Airport ${alt.code} (${alt.name}): ${origin} → ${alt.code} (${outboundDate}) + Return ${retF.origin} → ${origin} (${returnDate})`,
+                        strategy: 'alternate-airport',
+                        outboundFlight: outF,
+                        returnFlight: retF,
+                        destinationIata: alt.code,
+                        alternateAirportMeta: alt,
+                    });
+                    if (ev) options.push(ev);
+                }
+            }
+
+            // Hub split into alternate airport (e.g. XNA -> DEN Thu + DEN -> FLL Fri morning)
+            for (const l1 of leg1Decorated) {
+                for (const l2 of altHubLeg2Dec) {
+                    const comp = buildCompositeSplitFlight(l1, l2);
+                    if (!comp) continue;
+                    for (const retF of candidateReturns) {
+                        const ev = evaluateRoundTripOption({
+                            id: `opt-${optIdx++}`,
+                            label: `2-Ticket Split into ${alt.code} (${origin}→${primaryHub} + ${primaryHub}→${alt.code} ${nextDay}) + Return ${retF.origin} → ${origin} (${returnDate})`,
+                            strategy: 'split-alternate-airport',
+                            outboundFlight: comp,
+                            returnFlight: retF,
+                            destinationIata: alt.code,
+                            alternateAirportMeta: alt,
+                        });
+                        if (ev) options.push(ev);
+                    }
+                }
+            }
+        });
+
+        // 4. Extended Return Date (e.g. Thu, Nov 5) for much better destination hours & lower fare
+        if (extRetDecorated.length > 0) {
+            for (const outF of outDecorated) {
+                for (const extRet of extRetDecorated) {
+                    const ev = evaluateRoundTripOption({
+                        id: `opt-${optIdx++}`,
+                        label: `Extended Stay (${outboundDate} → ${extendedReturnDate}): ${origin} → ${destination} + Return ${extendedReturnDate}`,
+                        strategy: 'extended-stay',
+                        outboundFlight: outF,
+                        returnFlight: extRet,
+                        destinationIata: destination,
+                    });
+                    if (ev) options.push(ev);
+                }
+            }
+            for (const l1 of leg1Decorated) {
+                for (const l2 of leg2Decorated) {
+                    const comp = buildCompositeSplitFlight(l1, l2);
+                    if (!comp) continue;
+                    for (const extRet of extRetDecorated) {
+                        const ev = evaluateRoundTripOption({
+                            id: `opt-${optIdx++}`,
+                            label: `Extended Stay + 2-Ticket Split (${outboundDate} → ${extendedReturnDate})`,
+                            strategy: 'extended-stay-split',
+                            outboundFlight: comp,
+                            returnFlight: extRet,
+                            destinationIata: destination,
+                        });
+                        if (ev) options.push(ev);
+                    }
+                }
+            }
+        }
+
+        // Sort options by optimizer score descending
+        options.sort((a, b) => b.score - a.score);
+
+        // Identify the primary single-ticket baseline so UI can highlight the exact comparison
+        const primaryBaseline = options.find(o => o.strategy === 'single-ticket') || options[0] || null;
 
         res.json({
             origin,
             destination,
+            originTimezone: getAirportTimezone(origin),
+            destinationTimezone: getAirportTimezone(destination),
             hub: primaryHub,
             outboundDate,
             nextDay,
             returnDate,
-            outboundFlights: stripFareMeta(mapFlightFares(outboundDirect.flights || [], false)),
+            extendedReturnDate,
+            blackoutCheck: {
+                outbound: isGoWildBlackoutDate(outboundDate),
+                nextDay: isGoWildBlackoutDate(nextDay),
+                returnDate: isGoWildBlackoutDate(returnDate),
+                extendedReturnDate: extendedReturnDate ? isGoWildBlackoutDate(extendedReturnDate) : null,
+            },
+            bookingWindows: {
+                outboundLeg1: getGoWildBookingWindow(origin, outboundDate),
+                outboundLeg2NextDay: getGoWildBookingWindow(primaryHub, nextDay),
+                returnLeg: getGoWildBookingWindow(destination, returnDate),
+                extendedReturnLeg: extendedReturnDate ? getGoWildBookingWindow(destination, extendedReturnDate) : null,
+            },
+            alternateAirports: getAlternateAirports(destination),
+            primaryBaseline,
+            rankedOptions: options,
+            outboundFlights: outDecorated,
             hubSplitOutbound: {
                 leg1Date: outboundDate,
-                leg1Flights: stripFareMeta(mapFlightFares(hubLeg1.flights || [], false)),
+                leg1Flights: leg1Decorated,
                 leg2Date: nextDay,
-                leg2Flights: stripFareMeta(mapFlightFares(hubLeg2NextDay.flights || [], false)),
+                leg2Flights: leg2Decorated,
             },
-            returnFlights: stripFareMeta(mapFlightFares(returnDirect.flights || [], false)),
+            returnFlights: retDecorated,
+            extendedReturnFlights: extRetDecorated,
         });
     } catch (err) {
+        console.error('Round-trip optimizer failed:', err);
         res.status(500).json({ error: err.message || 'Round-trip lookup failed' });
+    }
+}
+
+app.get('/api/roundtrip', handleRoundTripOptimizer);
+app.get('/api/optimizer', handleRoundTripOptimizer);
+
+// ────────────────────────────────────────────────────────
+// Live GoWild! Route & Seat Watchlist Tracker
+// ────────────────────────────────────────────────────────
+
+app.get('/api/tracker', async (req, res) => {
+    try {
+        const force = parseBoolQuery(req.query.refresh || req.query.force, false);
+        const items = force
+            ? await liveTracker.refreshAll({ force: true })
+            : await liveTracker.getHydratedWatchlist();
+        res.json({
+            watchlist: items,
+            history: liveTracker.getHistory(null, 50),
+            checkedAt: Date.now(),
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message || 'Failed to load live tracker' });
+    }
+});
+
+app.post('/api/tracker/refresh', async (req, res) => {
+    try {
+        const items = await liveTracker.refreshAll({ force: true });
+        res.json({
+            watchlist: items,
+            history: liveTracker.getHistory(null, 50),
+            checkedAt: Date.now(),
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message || 'Failed to refresh live tracker' });
+    }
+});
+
+app.post('/api/tracker', async (req, res) => {
+    try {
+        const { origin, destination, departDate, label, targetFlightNumber } = req.body || {};
+        if (!origin || !destination || !departDate) {
+            return res.status(400).json({ error: 'origin, destination, and departDate are required' });
+        }
+        const iso = normalizeIsoDate(departDate);
+        if (!iso) return res.status(400).json({ error: 'departDate must be YYYY-MM-DD' });
+        liveTracker.addWatchItem({
+            origin: cleanIata(origin),
+            destination: cleanIata(destination),
+            departDate: iso,
+            label: label || `${cleanIata(origin)} → ${cleanIata(destination)} (${iso})`,
+            targetFlightNumber: targetFlightNumber || null,
+        });
+        const items = await liveTracker.getHydratedWatchlist();
+        res.json({ ok: true, watchlist: items });
+    } catch (err) {
+        res.status(500).json({ error: err.message || 'Failed to add watch item' });
+    }
+});
+
+app.delete('/api/tracker/:id', async (req, res) => {
+    try {
+        liveTracker.removeWatchItem(req.params.id);
+        const items = await liveTracker.getHydratedWatchlist();
+        res.json({ ok: true, watchlist: items });
+    } catch (err) {
+        res.status(500).json({ error: err.message || 'Failed to remove watch item' });
     }
 });
 

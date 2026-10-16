@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Frontier GoWild! Round-Trip Optimizer & Live Seat/Price Tracker — compare real destination hours vs. travel time, split tickets, alternate airports, and live GoWild fares.">
+    <meta name="theme-color" content="#FAF9F5">
+    <title>Trip Optimizer &amp; Live Tracker — Go Wild Flight Finder</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web" defer></script>
+
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="styles.css?v=2">
+    <link rel="stylesheet" href="auth.css?v=1">
+    <style>
+        .opt-hero {
+            padding: 22px 24px;
+            margin-bottom: 18px;
+            border-radius: var(--radius-lg);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 14px;
+        }
+        .opt-form {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+            padding: 18px 22px;
+            margin-bottom: 18px;
+            border-radius: var(--radius-lg);
+        }
+        .opt-form label {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .opt-form .search-input {
+            padding: 9px 12px;
+            border-radius: 10px;
+            border: 1px solid var(--border-subtle, #e2e0d8);
+            background: #fff;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+        .opt-presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 18px;
+        }
+        .opt-preset-btn {
+            padding: 7px 13px;
+            border-radius: 999px;
+            border: 1px solid rgba(31, 122, 77, 0.3);
+            background: rgba(31, 122, 77, 0.07);
+            color: var(--primary, #1f7a4d);
+            font-size: 0.82rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        .opt-preset-btn:hover {
+            background: rgba(31, 122, 77, 0.15);
+        }
+        .opt-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .opt-kpi-card {
+            padding: 16px 18px;
+            border-radius: 14px;
+            background: #fff;
+            border: 1px solid var(--border-subtle, #e2e0d8);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.03);
+        }
+        .opt-kpi-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            font-weight: 600;
+        }
+        .opt-kpi-value {
+            font-family: 'Outfit', sans-serif;
+            font-size: 1.55rem;
+            font-weight: 700;
+            color: var(--text-main, #18181b);
+        }
+        .opt-kpi-sub {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+            line-height: 1.35;
+        }
+        .opt-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .opt-tab {
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--border-subtle, #e2e0d8);
+            background: #fff;
+            font-size: 0.83rem;
+            font-weight: 600;
+            cursor: pointer;
+            color: var(--text-main);
+        }
+        .opt-tab.active {
+            background: var(--primary, #1f7a4d);
+            color: #fff;
+            border-color: var(--primary, #1f7a4d);
+        }
+        .opt-card {
+            background: #fff;
+            border: 1px solid var(--border-subtle, #e2e0d8);
+            border-radius: 16px;
+            padding: 18px 20px;
+            margin-bottom: 14px;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.03);
+            transition: border-color 0.15s ease;
+        }
+        .opt-card:hover {
+            border-color: rgba(31, 122, 77, 0.45);
+        }
+        .opt-card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .opt-verdict-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .opt-verdict-poor {
+            background: rgba(220, 38, 38, 0.1);
+            color: #b91c1c;
+            border: 1px solid rgba(220, 38, 38, 0.25);
+        }
+        .opt-verdict-high {
+            background: rgba(22, 163, 74, 0.12);
+            color: #15803d;
+            border: 1px solid rgba(22, 163, 74, 0.3);
+        }
+        .opt-verdict-solid {
+            background: rgba(37, 99, 235, 0.1);
+            color: #1d4ed8;
+            border: 1px solid rgba(37, 99, 235, 0.25);
+        }
+        .opt-verdict-warn {
+            background: rgba(217, 119, 6, 0.12);
+            color: #b45309;
+            border: 1px solid rgba(217, 119, 6, 0.3);
+        }
+        .opt-metrics-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            padding: 12px 14px;
+            background: #faf9f5;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            border: 1px solid rgba(0,0,0,0.05);
+        }
+        .opt-metric-item {
+            display: flex;
+            flex-direction: column;
+        }
+        .opt-metric-item span:first-child {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .opt-metric-item strong {
+            font-size: 1.05rem;
+            font-family: 'Outfit', sans-serif;
+            margin-top: 2px;
+        }
+        .opt-legs-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 12px;
+            margin-top: 10px;
+        }
+        .opt-leg-box {
+            padding: 12px 14px;
+            border-radius: 12px;
+            border: 1px solid var(--border-subtle, #e2e0d8);
+            background: #fcfbf9;
+        }
+        .opt-leg-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .opt-book-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 5px 10px;
+            border-radius: 8px;
+            font-size: 0.76rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: opacity 0.15s;
+        }
+        .opt-book-btn:hover {
+            opacity: 0.88;
+        }
+        .opt-book-gw {
+            background: #1f7a4d;
+            color: #fff;
+        }
+        .opt-book-std {
+            background: #f4f4f0;
+            color: #18181b;
+            border: 1px solid #d4d4d0;
+        }
+        .opt-warnings {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            margin: 10px 0;
+        }
+        .opt-warning-pill {
+            font-size: 0.8rem;
+            padding: 6px 10px;
+            border-radius: 8px;
+            background: rgba(217, 119, 6, 0.09);
+            border-left: 3px solid #d97706;
+            color: #92400e;
+        }
+        .tracker-table-wrap {
+            overflow-x: auto;
+        }
+        .tracker-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.86rem;
+        }
+        .tracker-table th, .tracker-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border-subtle, #e2e0d8);
+        }
+        .tracker-table th {
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            background: #faf9f5;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar glass-nav">
+        <div class="nav-container">
+            <a href="index.html" class="nav-brand" style="text-decoration:none;color:inherit;">
+                <i class="ph-fill ph-airplane-tilt brand-icon" aria-hidden="true"></i>
+                <h1>Go Wild<span class="brand-sub">Flight Finder</span></h1>
+            </a>
+
+            <div class="nav-links desktop-only">
+                <a href="index.html" class="nav-item">Home</a>
+                <a href="optimizer.html" class="nav-item active"><i class="ph-fill ph-scales" aria-hidden="true"></i> Trip Optimizer</a>
+                <a href="anywhere.html" class="nav-item"><i class="ph ph-globe-hemisphere-west" aria-hidden="true"></i> Anywhere</a>
+                <a href="cheapest.html" class="nav-item"><i class="ph ph-calendar-heart" aria-hidden="true"></i> Cheapest Month</a>
+                <a href="routes.html" class="nav-item"><i class="ph ph-map-trifold" aria-hidden="true"></i> Routes</a>
+                <a href="gowild.html" class="nav-item"><i class="ph-fill ph-lightning" aria-hidden="true"></i> GoWild Library</a>
+                <a href="stay-the-night.html" class="nav-item"><i class="ph ph-moon-stars" aria-hidden="true"></i> Stay the Night</a>
+                <a href="index.html?view=planner" class="nav-item ai-feature"><i class="ph ph-sparkle" aria-hidden="true"></i> Trip Planner <span class="badge">AI</span></a>
+            </div>
+
+            <div class="nav-user desktop-only">
+                <a href="profile.html" class="user-profile-btn">
+                    <div class="avatar">B</div>
+                    <span>Blake Young</span>
+                    <i class="ph ph-caret-down" aria-hidden="true"></i>
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <main class="static-main" style="max-width:1220px;margin:0 auto;padding:24px 18px 60px;">
+        <header class="glass-panel opt-hero">
+            <div>
+                <p class="results-eyebrow" style="margin-bottom:6px;">Real Destination Time · Verified Live Fares · 24h GoWild! Window Math</p>
+                <h2 style="font-size:1.75rem;margin-bottom:8px;">Frontier GoWild! Trip Optimizer &amp; Live Seat Tracker</h2>
+                <p class="static-page-lead" style="margin-bottom:0;max-width:780px;">
+                    Automatically compares single-ticket routes, 2-ticket hub splits, nearby alternate airports (<code>MIA</code> / <code>FLL</code> / <code>PBI</code> / <code>MCO</code>), and extended returns by <strong>actual hours at your destination</strong>, <strong>cost per destination hour</strong>, and <strong>verified live Frontier fares vs. estimated 24-hour GoWild! window prices</strong>.
+                </p>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px;">
+                <a href="#live-tracker-section" class="opt-preset-btn" style="text-decoration:none;">
+                    <i class="ph-fill ph-broadcast"></i> Jump to Live Seat &amp; Price Watchlist ↓
+                </a>
+                <span id="opt-last-checked" style="font-size:0.76rem;color:var(--text-muted);"></span>
+            </div>
+        </header>
+
+        <!-- Quick Presets -->
+        <div class="opt-presets">
+            <button type="button" class="opt-preset-btn" onclick="applyPreset('XNA','MIA','2026-10-29','2026-11-01','2026-11-05')">
+                ⚡ Thu Oct 29 → Sun Nov 1 (XNA ⇄ MIA + FLL/MCO + Nov 5 Compare)
+            </button>
+            <button type="button" class="opt-preset-btn" onclick="applyPreset('XNA','MIA','2026-10-29','2026-11-05','2026-11-08')">
+                🌴 Thu Oct 29 → Thu Nov 5 (XNA ⇄ MIA · 125h in Miami!)
+            </button>
+            <button type="button" class="opt-preset-btn" onclick="applyPreset('XNA','FLL','2026-10-29','2026-11-01','2026-11-05')">
+                🏖️ Thu Oct 29 → Sun Nov 1 (XNA ⇄ FLL Fort Lauderdale)
+            </button>
+            <button type="button" class="opt-preset-btn" onclick="applyPreset('XNA','MCO','2026-10-29','2026-11-01','2026-11-05')">
+                🚄 Thu Oct 29 → Sun Nov 1 (XNA ⇄ MCO Orlando + Brightline)
+            </button>
+        </div>
+
+        <!-- Optimizer Search Form -->
+        <section class="glass-panel opt-form">
+            <label>Origin
+                <input id="opt-origin" class="search-input" maxlength="3" value="XNA" style="width:90px;text-transform:uppercase;">
+            </label>
+            <label>Destination
+                <input id="opt-dest" class="search-input" maxlength="3" value="MIA" style="width:90px;text-transform:uppercase;">
+            </label>
+            <label>Outbound Date
+                <input id="opt-out-date" class="search-input" type="date" value="2026-10-29" style="width:155px;">
+            </label>
+            <label>Return Date
+                <input id="opt-ret-date" class="search-input" type="date" value="2026-11-01" style="width:155px;">
+            </label>
+            <label>Compare Extended Return
+                <input id="opt-ext-date" class="search-input" type="date" value="2026-11-05" style="width:155px;">
+            </label>
+            <label style="flex-direction:row;align-items:center;gap:6px;padding-bottom:8px;cursor:pointer;text-transform:none;font-size:0.85rem;">
+                <input id="opt-alt-airports" type="checkbox" checked> Include FLL / PBI / MCO
+            </label>
+            <button id="opt-run-btn" type="button" class="search-submit-btn" style="padding:10px 20px;border-radius:10px;font-weight:700;cursor:pointer;" onclick="runOptimizer(false)">
+                <i class="ph-bold ph-lightning"></i> Analyze &amp; Rank Trips
+            </button>
+            <button id="opt-refresh-btn" type="button" class="opt-preset-btn" style="padding:10px 14px;" onclick="runOptimizer(true)" title="Force live re-scrape from Frontier">
+                <i class="ph ph-arrows-clockwise"></i> Live Refresh
+            </button>
+        </section>
+
+        <!-- Baseline Reality Check & Booking Window KPI Banner -->
+        <div id="opt-kpi-container"></div>
+
+        <!-- Strategy Filter Tabs -->
+        <div class="opt-tabs" id="opt-tabs" style="display:none;">
+            <button type="button" class="opt-tab active" data-filter="all" onclick="setStrategyFilter('all')">All Ranked Options</button>
+            <button type="button" class="opt-tab" data-filter="single-ticket" onclick="setStrategyFilter('single-ticket')">Single-Ticket (XNA→MIA)</button>
+            <button type="button" class="opt-tab" data-filter="split" onclick="setStrategyFilter('split')">2-Ticket Hub Split (Arrive Fri PM!)</button>
+            <button type="button" class="opt-tab" data-filter="alternate" onclick="setStrategyFilter('alternate')">Alternate Airports (FLL / MCO)</button>
+            <button type="button" class="opt-tab" data-filter="extended" onclick="setStrategyFilter('extended')">Extended Stay (Return Thu Nov 5)</button>
+        </div>
+
+        <!-- Ranked Options List -->
+        <div id="opt-results-list">
+            <div class="glass-panel" style="padding:28px;text-align:center;color:var(--text-muted);">
+                Loading Trip Optimizer analysis for <strong>XNA ⇄ MIA</strong>...
+            </div>
+        </div>
+
+        <!-- Live Route & Seat Watchlist Tracker Section -->
+        <section id="live-tracker-section" class="glass-panel" style="padding:22px 24px;margin-top:32px;border-radius:var(--radius-lg);">
+            <div style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+                <div>
+                    <p class="results-eyebrow" style="margin-bottom:4px;">Live Frontier Inventory Monitor</p>
+                    <h3 style="font-size:1.35rem;margin:0;">Live GoWild! Route &amp; Seat Watchlist Tracker</h3>
+                    <p style="font-size:0.85rem;color:var(--text-muted);margin:4px 0 0;">
+                        Tracks verified Standard fares, GoWild! Early Booking fares, exact remaining GoWild! seat counts, and 24-hour booking window countdowns for each segment.
+                    </p>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <label style="font-size:0.82rem;display:flex;align-items:center;gap:6px;cursor:pointer;">
+                        <input type="checkbox" id="tracker-auto-poll" onchange="toggleAutoPoll(this.checked)">
+                        Auto-refresh every 5 min
+                    </label>
+                    <button type="button" id="tracker-refresh-btn" class="opt-preset-btn" onclick="refreshTracker(true)">
+                        <i class="ph-bold ph-arrows-clockwise"></i> Refresh Live Fares &amp; Seats Now
+                    </button>
+                </div>
+            </div>
+
+            <!-- Add Route to Watchlist Form -->
+            <form onsubmit="addWatchRoute(event)" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px;padding:12px;background:#faf9f5;border-radius:10px;border:1px solid var(--border-subtle,#e2e0d8);">
+                <span style="font-size:0.8rem;font-weight:600;color:var(--text-muted);margin-right:4px;">+ Watch Leg:</span>
+                <input id="watch-orig" class="search-input" placeholder="Orig (XNA)" maxlength="3" required style="width:85px;padding:6px 10px;text-transform:uppercase;">
+                <input id="watch-dest" class="search-input" placeholder="Dest (MIA)" maxlength="3" required style="width:85px;padding:6px 10px;text-transform:uppercase;">
+                <input id="watch-date" class="search-input" type="date" required value="2026-10-29" style="width:145px;padding:6px 10px;">
+                <input id="watch-label" class="search-input" placeholder="Optional label (e.g. Friday morning leg)" style="flex:1;min-width:180px;padding:6px 10px;">
+                <button type="submit" class="opt-preset-btn" style="padding:7px 14px;">Add to Watchlist</button>
+            </form>
+
+            <div class="tracker-table-wrap">
+                <table class="tracker-table">
+                    <thead>
+                        <tr>
+                            <th>Route &amp; Date</th>
+                            <th>Best Flight(s)</th>
+                            <th>Verified Standard</th>
+                            <th>Verified GoWild! Early</th>
+                            <th>Est. 24h GoWild! Window</th>
+                            <th>GoWild! Seats Left</th>
+                            <th>24h Window Opens</th>
+                            <th>Direct Booking Links</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="tracker-tbody">
+                        <tr><td colspan="9" style="text-align:center;padding:20px;color:var(--text-muted);">Loading watchlist...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let currentOptimizerData = null;
+        let currentFilter = 'all';
+        let autoPollTimer = null;
+
+        function esc(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function fmtMoney(v) {
+            if (v == null || !Number.isFinite(Number(v))) return '—';
+            return '$' + Number(v).toFixed(2);
+        }
+
+        function applyPreset(orig, dest, outDate, retDate, extDate) {
+            document.getElementById('opt-origin').value = orig;
+            document.getElementById('opt-dest').value = dest;
+            document.getElementById('opt-out-date').value = outDate;
+            document.getElementById('opt-ret-date').value = retDate;
+            if (extDate) document.getElementById('opt-ext-date').value = extDate;
+            runOptimizer(false);
+        }
+
+        function setStrategyFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('#opt-tabs .opt-tab').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filter);
+            });
+            renderRankedOptions();
+        }
+
+        async function runOptimizer(forceRefresh = false) {
+            const orig = document.getElementById('opt-origin').value.trim().toUpperCase();
+            const dest = document.getElementById('opt-dest').value.trim().toUpperCase();
+            const outDate = document.getElementById('opt-out-date').value;
+            const retDate = document.getElementById('opt-ret-date').value;
+            const extDate = document.getElementById('opt-ext-date').value;
+            const includeAlt = document.getElementById('opt-alt-airports').checked;
+
+            const listEl = document.getElementById('opt-results-list');
+            listEl.innerHTML = `<div class="glass-panel" style="padding:28px;text-align:center;color:var(--text-muted);">
+                <i class="ph ph-spinner ph-spin"></i> Evaluating single-ticket, 2-ticket hub splits, alternate airports, and real destination hours for <strong>${esc(orig)} ⇄ ${esc(dest)}</strong>...
+            </div>`;
+
+            try {
+                const params = new URLSearchParams({
+                    origin: orig,
+                    destination: dest,
+                    outboundDate: outDate,
+                    returnDate: retDate,
+                    extendedReturnDate: extDate || '',
+                    includeAlternates: includeAlt ? '1' : '0',
+                    includeExtendedReturn: extDate ? '1' : '0',
+                    force: forceRefresh ? '1' : '0',
+                });
+                const res = await fetch(`/api/optimizer?${params.toString()}`);
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Optimizer request failed');
+
+                currentOptimizerData = data;
+                document.getElementById('opt-tabs').style.display = 'flex';
+                document.getElementById('opt-last-checked').textContent =
+                    `Last verified: ${new Date().toLocaleTimeString()}`;
+
+                renderKpiSummary(data);
+                renderRankedOptions();
+            } catch (err) {
+                listEl.innerHTML = `<div class="glass-panel" style="padding:24px;color:#b91c1c;">
+                    <strong>Optimizer Error:</strong> ${esc(err.message)}
+                </div>`;
+            }
+        }
+
+        function renderKpiSummary(data) {
+            const kpiEl = document.getElementById('opt-kpi-container');
+            const base = data.primaryBaseline;
+            const best = (data.rankedOptions || [])[0];
+            if (!base && !best) {
+                kpiEl.innerHTML = '';
+                return;
+            }
+            const b = base || best;
+            const bwOut = data.bookingWindows?.outboundLeg1;
+            const bwRet = data.bookingWindows?.returnLeg;
+            const blackoutWarn = data.blackoutCheck?.outbound?.isBlackout || data.blackoutCheck?.returnDate?.isBlackout;
+
+            kpiEl.innerHTML = `
+                <div class="opt-summary-grid">
+                    <div class="opt-kpi-card" style="border-left:4px solid ${b.timing.hoursAtDestination < 36 ? '#dc2626' : '#16a34a'};">
+                        <div class="opt-kpi-label">Primary Route Destination Time (${esc(data.outboundDate)} → ${esc(data.returnDate)})</div>
+                        <div class="opt-kpi-value">${b.timing.hoursAtDestination}h <span style="font-size:0.95rem;font-weight:500;color:var(--text-muted);">(${b.timing.usableDestinationDays} days)</span></div>
+                        <div class="opt-kpi-sub">
+                            Total travel time: <strong>${b.timing.totalTravelHours}h</strong> (${b.timing.outboundDurationHours}h out + ${b.timing.returnDurationHours}h back).
+                            ${b.timing.hoursAtDestination < b.timing.totalTravelHours ? '<br><strong style="color:#b91c1c;">⚠️ Warning: You spend more hours in transit than in Miami!</strong>' : ''}
+                        </div>
+                    </div>
+
+                    <div class="opt-kpi-card">
+                        <div class="opt-kpi-label">Airfare per Destination Hour (Baseline)</div>
+                        <div class="opt-kpi-value">${fmtMoney(b.pricing.costPerDestinationHourLive)}<span style="font-size:0.85rem;font-weight:500;color:var(--text-muted);">/hr</span></div>
+                        <div class="opt-kpi-sub">
+                            Verified Standard: <strong>${fmtMoney(b.pricing.liveStandardTotal)}</strong><br>
+                            Verified GoWild Early: <strong>${fmtMoney(b.pricing.liveGoWildEarlyTotal)}</strong>
+                        </div>
+                    </div>
+
+                    <div class="opt-kpi-card">
+                        <div class="opt-kpi-label">Unconfirmed 24h GoWild! Window Estimate</div>
+                        <div class="opt-kpi-value">~${fmtMoney(b.pricing.estimated24hGoWildTotal)} <span style="font-size:0.76rem;padding:2px 7px;border-radius:999px;background:#fef3c7;color:#92400e;font-weight:600;">ESTIMATE ONLY</span></div>
+                        <div class="opt-kpi-sub">
+                            ~${fmtMoney(b.pricing.estimatedPerHour24hGoWild)}/dest hr if seats remain open inside 24h window. Not guaranteed until booked at 12:01 AM.
+                        </div>
+                    </div>
+
+                    <div class="opt-kpi-card">
+                        <div class="opt-kpi-label">24h GoWild! Window &amp; Blackout Check</div>
+                        <div class="opt-kpi-value" style="font-size:1.15rem;">
+                            ${blackoutWarn ? '🚫 Blackout Date Active' : '✅ No Blackout Dates'}
+                        </div>
+                        <div class="opt-kpi-sub">
+                            <strong>Outbound window:</strong> ${esc(bwOut?.windowOpensLocalText || '—')} (${bwOut?.hoursUntilWindowOpens != null ? bwOut.hoursUntilWindowOpens + 'h away' : ''})<br>
+                            <strong>Return window:</strong> ${esc(bwRet?.windowOpensLocalText || '—')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function verdictClass(code) {
+            if (code === 'POOR_ITINERARY') return 'opt-verdict-poor';
+            if (code === 'HIGH_VALUE') return 'opt-verdict-high';
+            if (code === 'SOLID_OPTION') return 'opt-verdict-solid';
+            return 'opt-verdict-warn';
+        }
+
+        function renderLegBox(title, flight) {
+            const segments = (flight.legs || []).map(l =>
+                `<div><strong>${esc(l.flightNumber || 'F9')}</strong>: ${esc(l.origin)} ${esc(l.departureTime)} → ${esc(l.destination)} ${esc(l.arrivalTime)} <span style="color:var(--text-muted);font-size:0.78rem;">(${esc((l.departureDate || '').slice(0,10))}${l.layoverAfter ? ` · Layover: ${esc(l.layoverAfter)}` : ''})</span></div>`
+            ).join('');
+
+            const perLegLinks = (flight.legBookingLinks || []).map(lb =>
+                `<a href="${esc(lb.goWildBookingUrl)}" target="_blank" rel="noopener" class="opt-book-btn opt-book-gw" title="Book this individual segment on Frontier GoWild!">
+                    Leg ${lb.legIndex}: ${esc(lb.origin)}→${esc(lb.destination)} (${esc(lb.departDate)}) GoWild ↗
+                </a>`
+            ).join('');
+
+            return `
+                <div class="opt-leg-box">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                        <strong style="font-size:0.86rem;">${esc(title)} · ${esc(flight.origin)} → ${esc(flight.destination)}</strong>
+                        <span style="font-size:0.78rem;color:var(--text-muted);">${esc(flight.duration || '')} · ${esc(flight.stopsText || '')}</span>
+                    </div>
+                    <div style="font-size:0.82rem;line-height:1.45;margin-bottom:8px;">
+                        ${segments || `<div>${esc(flight.origin)} ${esc(flight.departureTime)} → ${esc(flight.destination)} ${esc(flight.arrivalTime)}</div>`}
+                    </div>
+                    <div style="font-size:0.78rem;color:var(--text-muted);display:flex;flex-wrap:wrap;gap:10px;">
+                        <span>Verified Std: <strong>${fmtMoney(flight.standardFare)}</strong></span>
+                        <span>Verified GoWild Early: <strong style="color:#1f7a4d;">${fmtMoney(flight.goWildFare)}</strong> ${flight.goWildSeatsRemaining ? `(${flight.goWildSeatsRemaining} seats)` : ''}</span>
+                        <span>Est. 24h GoWild: <strong>~${fmtMoney(flight.estimated24hGoWildFare)}</strong></span>
+                    </div>
+                    <div class="opt-leg-links">
+                        ${flight.bookingLinks ? `
+                            <a href="${esc(flight.bookingLinks.goWildBookingUrl)}" target="_blank" rel="noopener" class="opt-book-btn opt-book-gw">
+                                Book Full Route GoWild ↗
+                            </a>
+                            <a href="${esc(flight.bookingLinks.standardBookingUrl)}" target="_blank" rel="noopener" class="opt-book-btn opt-book-std">
+                                Book Standard ↗
+                            </a>
+                        ` : ''}
+                        ${perLegLinks}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderRankedOptions() {
+            const listEl = document.getElementById('opt-results-list');
+            if (!currentOptimizerData || !Array.isArray(currentOptimizerData.rankedOptions)) {
+                listEl.innerHTML = '';
+                return;
+            }
+
+            const filtered = currentOptimizerData.rankedOptions.filter(opt => {
+                if (currentFilter === 'all') return true;
+                if (currentFilter === 'single-ticket') return opt.strategy === 'single-ticket';
+                if (currentFilter === 'split') return opt.strategy.includes('split');
+                if (currentFilter === 'alternate') return opt.strategy.includes('alternate');
+                if (currentFilter === 'extended') return opt.strategy.includes('extended');
+                return true;
+            });
+
+            if (!filtered.length) {
+                listEl.innerHTML = `<div class="glass-panel" style="padding:24px;text-align:center;color:var(--text-muted);">
+                    No round-trip combinations matched this filter. Try switching back to "All Ranked Options".
+                </div>`;
+                return;
+            }
+
+            listEl.innerHTML = filtered.map((opt, idx) => {
+                const warningsHtml = (opt.warnings || []).map(w =>
+                    `<div class="opt-warning-pill"><i class="ph-bold ph-warning"></i> ${esc(w)}</div>`
+                ).join('');
+
+                return `
+                    <article class="opt-card">
+                        <div class="opt-card-header">
+                            <div>
+                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                                    <span style="font-family:'Outfit',sans-serif;font-weight:700;font-size:0.9rem;color:var(--text-muted);">#${idx + 1}</span>
+                                    <span class="opt-verdict-badge ${verdictClass(opt.verdictCode)}">${esc(opt.verdictLabel)}</span>
+                                    <span style="font-size:0.78rem;padding:3px 9px;border-radius:999px;background:#f4f4f0;font-weight:600;">
+                                        Optimizer Score: ${opt.score}/100
+                                    </span>
+                                </div>
+                                <h3 style="font-size:1.1rem;margin:4px 0 0;">${esc(opt.label)}</h3>
+                            </div>
+                            <div style="text-align:right;">
+                                <div style="font-size:0.74rem;text-transform:uppercase;color:var(--text-muted);font-weight:600;">Verified Best Book-Now Total</div>
+                                <div style="font-family:'Outfit',sans-serif;font-size:1.55rem;font-weight:700;color:var(--primary,#1f7a4d);">
+                                    ${fmtMoney(opt.pricing.bestLiveTotal)}
+                                </div>
+                                <div style="font-size:0.76rem;color:var(--text-muted);">
+                                    Std: ${fmtMoney(opt.pricing.liveStandardTotal)} · GoWild Early: ${fmtMoney(opt.pricing.liveGoWildEarlyTotal)}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="opt-metrics-bar">
+                            <div class="opt-metric-item">
+                                <span>Hours at Destination</span>
+                                <strong style="color:${opt.timing.hoursAtDestination < 36 ? '#b91c1c' : '#15803d'};">
+                                    ${opt.timing.hoursAtDestination}h (${opt.timing.usableDestinationDays} days)
+                                </strong>
+                            </div>
+                            <div class="opt-metric-item">
+                                <span>Total Travel Time</span>
+                                <strong>${opt.timing.totalTravelHours}h (${opt.timing.outboundDurationHours}h + ${opt.timing.returnDurationHours}h)</strong>
+                            </div>
+                            <div class="opt-metric-item">
+                                <span>Live Cost / Dest Hour</span>
+                                <strong>${fmtMoney(opt.pricing.costPerDestinationHourLive)}/hr</strong>
+                            </div>
+                            <div class="opt-metric-item">
+                                <span>Est. 24h GoWild Window Total</span>
+                                <strong>~${fmtMoney(opt.pricing.estimated24hGoWildTotal)} <span style="font-size:0.72rem;font-weight:500;color:#92400e;">(Est. ~${fmtMoney(opt.pricing.estimatedPerHour24hGoWild)}/hr)</span></strong>
+                            </div>
+                        </div>
+
+                        ${warningsHtml ? `<div class="opt-warnings">${warningsHtml}</div>` : ''}
+
+                        <div class="opt-legs-grid">
+                            ${renderLegBox('Outbound Itinerary', opt.outbound)}
+                            ${renderLegBox('Return Itinerary', opt.inbound)}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        async function refreshTracker(force = false) {
+            const btn = document.getElementById('tracker-refresh-btn');
+            if (btn) btn.disabled = true;
+            try {
+                const res = await fetch(force ? '/api/tracker/refresh' : '/api/tracker', {
+                    method: force ? 'POST' : 'GET',
+                });
+                const data = await res.json();
+                renderTrackerTable(data.watchlist || []);
+            } catch (err) {
+                console.error('Tracker load error:', err);
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function renderTrackerTable(items) {
+            const tbody = document.getElementById('tracker-tbody');
+            if (!items.length) {
+                tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:18px;color:var(--text-muted);">No routes in watchlist yet. Add one above!</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = items.map(item => {
+                const flightsSummary = (item.flights || []).slice(0, 2).map(f => {
+                    const fNums = (f.legs || []).map(l => l.flightNumber).filter(Boolean).join(' + ') || 'F9';
+                    return `<div><strong>${esc(fNums)}</strong>: ${esc(f.departureTime)} → ${esc(f.arrivalTime)} (${esc(f.stopsText || '')})</div>`;
+                }).join('') || '<span style="color:var(--text-muted);">No flights operating</span>';
+
+                const seatsBadge = item.maxGoWildSeats > 0
+                    ? `<span style="padding:3px 9px;border-radius:999px;background:rgba(22,163,74,0.12);color:#15803d;font-weight:700;font-size:0.78rem;">${item.maxGoWildSeats} seats left</span>`
+                    : `<span style="padding:3px 9px;border-radius:999px;background:#f4f4f0;color:var(--text-muted);font-size:0.76rem;">0 / Check window</span>`;
+
+                const bw = item.bookingWindow || {};
+                const windowStatus = bw.isWindowOpenNow
+                    ? `<span style="color:#15803d;font-weight:700;">OPEN NOW</span>`
+                    : `<span style="font-size:0.78rem;">${esc(bw.windowOpensLocalText || '')}<br><em style="color:var(--text-muted);">(${bw.hoursUntilWindowOpens ?? '—'}h until 24h window)</em></span>`;
+
+                return `
+                    <tr>
+                        <td>
+                            <strong>${esc(item.origin)} → ${esc(item.destination)}</strong>
+                            <div style="font-size:0.78rem;color:var(--text-muted);">${esc(item.departDate)} · ${esc(item.label || '')}</div>
+                        </td>
+                        <td style="font-size:0.8rem;line-height:1.4;">${flightsSummary}</td>
+                        <td><strong>${fmtMoney(item.lowestStandard)}</strong></td>
+                        <td><strong style="color:#1f7a4d;">${fmtMoney(item.lowestGoWildEarly)}</strong></td>
+                        <td>
+                            <span style="font-weight:600;">~${fmtMoney(item.estimated24hGoWild)}</span>
+                            <div style="font-size:0.7rem;color:#92400e;">Unconfirmed est.</div>
+                        </td>
+                        <td>${seatsBadge}</td>
+                        <td>${windowStatus}</td>
+                        <td>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                                <a href="${esc(item.bookingLinks?.goWildBookingUrl)}" target="_blank" rel="noopener" class="opt-book-btn opt-book-gw">GoWild ↗</a>
+                                <a href="${esc(item.bookingLinks?.standardBookingUrl)}" target="_blank" rel="noopener" class="opt-book-btn opt-book-std">Std ↗</a>
+                            </div>
+                        </td>
+                        <td>
+                            <button type="button" onclick="removeWatchRoute('${esc(item.id)}')" style="background:none;border:none;color:#b91c1c;cursor:pointer;font-size:0.85rem;" title="Remove">✕</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        async function addWatchRoute(e) {
+            e.preventDefault();
+            const origin = document.getElementById('watch-orig').value.trim().toUpperCase();
+            const destination = document.getElementById('watch-dest').value.trim().toUpperCase();
+            const departDate = document.getElementById('watch-date').value;
+            const label = document.getElementById('watch-label').value.trim();
+            if (!origin || !destination || !departDate) return;
+
+            const res = await fetch('/api/tracker', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ origin, destination, departDate, label }),
+            });
+            const data = await res.json();
+            if (data.watchlist) renderTrackerTable(data.watchlist);
+            document.getElementById('watch-label').value = '';
+        }
+
+        async function removeWatchRoute(id) {
+            const res = await fetch(`/api/tracker/${encodeURIComponent(id)}`, { method: 'DELETE' });
+            const data = await res.json();
+            if (data.watchlist) renderTrackerTable(data.watchlist);
+        }
+
+        function toggleAutoPoll(enabled) {
+            if (autoPollTimer) {
+                clearInterval(autoPollTimer);
+                autoPollTimer = null;
+            }
+            if (enabled) {
+                autoPollTimer = setInterval(() => refreshTracker(true), 5 * 60 * 1000);
+            }
+        }
+
+        // Initialize from URL params or default XNA -> MIA Oct 29 - Nov 1
+        (function init() {
+            const params = new URLSearchParams(window.location.search);
+            if (params.get('origin')) document.getElementById('opt-origin').value = params.get('origin').toUpperCase();
+            if (params.get('destination')) document.getElementById('opt-dest').value = params.get('destination').toUpperCase();
+            if (params.get('outboundDate')) document.getElementById('opt-out-date').value = params.get('outboundDate');
+            if (params.get('returnDate')) document.getElementById('opt-ret-date').value = params.get('returnDate');
+            if (params.get('extendedReturnDate')) document.getElementById('opt-ext-date').value = params.get('extendedReturnDate');
+
+            runOptimizer(false);
+            refreshTracker(false);
+        })();
+    </script>
+</body>
+</html>

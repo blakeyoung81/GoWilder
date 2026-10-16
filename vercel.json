@@ -15,6 +15,7 @@
     { "source": "/skiplag", "destination": "/skiplag.html" },
     { "source": "/stay-the-night", "destination": "/stay-the-night.html" },
     { "source": "/day-trips", "destination": "/day-trips.html" },
+    { "source": "/optimizer", "destination": "/optimizer.html" },
     { "source": "/profile", "destination": "/profile.html" }
   ]
 }
