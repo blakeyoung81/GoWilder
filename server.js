@@ -36,6 +36,13 @@ const { createTripPlanner } = require('./lib/tripPlanner');
 const { requireAuth } = require('./lib/authMiddleware');
 const { getSupabaseAdmin } = require('./lib/supabaseAdmin');
 const { getStripe } = require('./lib/stripeClient');
+const {
+    getGowilderNetSession,
+    fetchSingleFromGowilderNet,
+    fetchInboundFromGowilderNet,
+    streamSearchFromGowilderNet,
+    normalizeGowilderNetFlight,
+} = require('./lib/gowilderNetClient');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -852,6 +859,114 @@ function anywhereDestinations(origin) {
     return [...out];
 }
 
+async function findNearbyOperatingDates(origin, destination, isoDate) {
+    const model = frontierRoutesModel();
+    const direct = (model.getRoutesPayload(origin) || { outbound: [] }).outbound.map(a => a.code);
+    const probeDest = destination && destination.length === 3 ? destination : (direct[0] || 'DEN');
+    const offsets = [-1, 1, -2, 2, 3, -3];
+    const candidates = offsets.map(off => addDays(isoDate, off));
+    const alternatives = [];
+
+    await Promise.all(
+        candidates.map(async candDate => {
+            try {
+                const { flights } = await cache.getOrFetch({
+                    origin,
+                    destination: probeDest,
+                    isoDate: candDate,
+                    force: false,
+                });
+                const valid = (flights || []).filter(
+                    f => !f.legs || !f.legs[0] || String(f.legs[0].departureDate).slice(0, 10) === candDate
+                );
+                if (valid.length > 0) {
+                    const prices = valid.map(f => Number(f.price || f.standardFare || 0)).filter(n => n > 0);
+                    alternatives.push({
+                        date: candDate,
+                        probeDestination: probeDest,
+                        flightCount: valid.length,
+                        lowestPrice: prices.length ? Math.min(...prices) : null,
+                    });
+                }
+            } catch {
+                /* ignore probe error */
+            }
+        })
+    );
+
+    alternatives.sort((a, b) => a.date.localeCompare(b.date));
+    return alternatives;
+}
+
+app.get('/api/gowilder-net/session', async (_req, res) => {
+    try {
+        const session = await getGowilderNetSession();
+        res.json(session);
+    } catch (err) {
+        res.status(500).json({ valid: false, error: err.message });
+    }
+});
+
+app.get('/api/nearby-dates', async (req, res) => {
+    const origin = cleanIata(req.query.origin);
+    const destination = req.query.destination ? cleanIata(req.query.destination) : null;
+    const isoDate = normalizeIsoDate(req.query.date);
+    if (origin.length !== 3 || !isoDate) {
+        return res.status(400).json({ error: 'origin (IATA) and date (YYYY-MM-DD) are required' });
+    }
+    try {
+        const alternatives = await findNearbyOperatingDates(origin, destination, isoDate);
+        res.json({ origin, destination, requestedDate: isoDate, alternatives });
+    } catch (err) {
+        res.status(500).json({ error: err.message || 'Failed to check nearby dates' });
+    }
+});
+
+app.get('/api/inbound', async (req, res) => {
+    const destination = cleanIata(req.query.destination || req.query.origin);
+    const isoDate = normalizeIsoDate(req.query.date);
+    if (destination.length !== 3 || !isoDate) {
+        return res.status(400).json({ error: 'destination (IATA) and date (YYYY-MM-DD) are required' });
+    }
+    try {
+        const result = await fetchInboundFromGowilderNet({
+            destination,
+            isoDate,
+            maxWorkers: Math.max(1, Math.min(10, Number(req.query.max_workers) || 10)),
+        });
+        const model = frontierRoutesModel();
+        const nameOf = code => {
+            const a = model.listAirports().find(x => x.code === code);
+            return a ? a.city || a.name : code;
+        };
+        const originsList = [];
+        for (const [origCode, flights] of Object.entries(result.origins || {})) {
+            store.upsertScrape({
+                origin: origCode,
+                destination,
+                departDate: isoDate,
+                flights,
+                status: flights.length ? 'ok' : 'noFlights',
+            });
+            originsList.push({
+                origin: origCode,
+                city: nameOf(origCode),
+                flights,
+            });
+        }
+        res.json({
+            destination,
+            date: isoDate,
+            totalOrigins: originsList.length,
+            origins: originsList,
+            summary: result.summary,
+        });
+    } catch (err) {
+        console.error('Inbound search failed:', err.message);
+        res.status(500).json({ error: err.message || 'Inbound search failed' });
+    }
+});
+
 app.get('/api/anywhere', async (req, res) => {
     const origin = cleanIata(req.query.origin);
     const isoDate = normalizeIsoDate(req.query.date);
@@ -863,65 +978,164 @@ app.get('/api/anywhere', async (req, res) => {
     if (!dests.length) return res.status(404).json({ error: `No Frontier routes known from ${origin}` });
 
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-    const send = (event, data) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    const send = (event, data) => {
+        if (!closed) res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
     let closed = false;
-    req.on('close', () => { closed = true; });
+    const ac = new AbortController();
+    req.on('close', () => { closed = true; ac.abort(); });
 
     const model = frontierRoutesModel();
     const nameOf = code => {
         const a = model.listAirports().find(x => x.code === code);
         return a ? a.city || a.name : code;
     };
+
+    const formatForAnywhere = list =>
+        list.map(f => ({
+            departureTime: f.departureTime,
+            arrivalTime: f.arrivalTime,
+            duration: f.duration,
+            stops: f.stops ?? Math.max(0, (f.legs || []).length - 1),
+            stopsText: f.stopsText,
+            price: f.price ?? f.standardFare ?? f.goWildFare ?? null,
+             isGoWild: !!f.isGoWild,
+            standardFare: f.standardFare ?? f.price ?? null,
+            discountDenFare: f.discountDenFare ?? null,
+            goWildFare: f.goWildFare ?? null,
+            goWildSeatsRemaining: f.goWildSeatsRemaining || 0,
+            legs: f.legs || [],
+        }));
+
     send('start', { origin, date: isoDate, total: dests.length });
 
     let done = 0;
     let found = 0;
-    const queue = [...dests];
-    const worker = async () => {
-        while (queue.length && !closed) {
-            const destination = queue.shift();
-            for (;;) {
-                try {
-                    const { flights, source } = await cache.getOrFetch({ origin, destination, isoDate, force });
-                    const list = (flights || []).filter(f => !f.legs || !f.legs[0] || String(f.legs[0].departureDate).slice(0, 10) === isoDate);
-                    if (list.length) {
-                        found++;
-                        send('destination', {
-                            destination,
-                            city: nameOf(destination),
-                            source,
-                            flights: list.map(f => ({
-                                departureTime: f.departureTime,
-                                arrivalTime: f.arrivalTime,
-                                duration: f.duration,
-                                stopsText: f.stopsText,
-                                standardFare: f.standardFare ?? f.price ?? null,
-                                goWildFare: f.goWildFare ?? null,
-                                goWildSeatsRemaining: f.goWildSeatsRemaining || 0,
-                                legs: f.legs || [],
-                            })),
+    const emittedDests = new Set();
+
+    // Use gowilder.net's 5-worker cloud SSE stream first so we never hit local Frontier IP rate limits
+    const useCloudStream = !/^(0|false|no|off)$/i.test(String(process.env.GOWILDER_NET_STREAM || '1'));
+    let cloudSucceeded = false;
+
+    if (useCloudStream && !closed) {
+        try {
+            let totalFromStream = dests.length;
+            await streamSearchFromGowilderNet({
+                origin,
+                isoDate,
+                maxWorkers: 5,
+                signal: ac.signal,
+                onEvent: (event, data) => {
+                    if (closed || !data) return;
+                    if (event === 'start' && data.total_destinations) {
+                        totalFromStream = data.total_destinations;
+                    } else if (event === 'flights' && data.destination && Array.isArray(data.flights)) {
+                        const destCode = cleanIata(data.destination);
+                        const normFlights = data.flights
+                            .map(raw => normalizeGowilderNetFlight(raw, origin, destCode))
+                            .filter(Boolean);
+                        if (normFlights.length && !emittedDests.has(destCode)) {
+                            emittedDests.add(destCode);
+                            found++;
+                            store.upsertScrape({
+                                origin,
+                                destination: destCode,
+                                departDate: isoDate,
+                                flights: normFlights,
+                                status: 'ok',
+                            });
+                            send('destination', {
+                                destination: destCode,
+                                city: nameOf(destCode),
+                                source: 'gowilder.net',
+                                flights: formatForAnywhere(normFlights),
+                            });
+                        }
+                    } else if (event === 'progress') {
+                        done = Number(data.completed) || done;
+                        totalFromStream = Number(data.total) || totalFromStream;
+                        send('progress', { completed: done, total: totalFromStream, found });
+                    } else if (event === 'complete') {
+                        done = Number(data.total_checked) || totalFromStream;
+                        cloudSucceeded = true;
+                    }
+                },
+            });
+            // Mark checked destinations with 0 flights in SQLite cache so subsequent single lookups know it's empty
+            if (cloudSucceeded) {
+                for (const d of dests) {
+                    if (!emittedDests.has(d)) {
+                        store.upsertScrape({
+                            origin,
+                            destination: d,
+                            departDate: isoDate,
+                            flights: [],
+                            status: 'noFlights',
                         });
                     }
-                    break;
-                } catch (err) {
-                    if (err.code === 'RATE_LIMITED' && !closed) {
-                        const wait = Math.max(30, err.retryAfterSec || 60);
-                        send('waiting', { seconds: wait, egress: proxyStatus() });
-                        await new Promise(r => setTimeout(r, wait * 1000));
-                        continue;
-                    }
-                    send('destination_error', { destination, error: err.message });
-                    break;
                 }
             }
-            done++;
-            send('progress', { completed: done, total: dests.length, found });
+        } catch (err) {
+            console.warn('gowilder.net stream fallback to local worker:', err.message);
         }
-    };
-    const workers = Math.max(1, Math.min(4, Number(process.env.ANYWHERE_WORKERS) || 2));
-    await Promise.all(Array.from({ length: workers }, worker));
+    }
+
+    if (!cloudSucceeded && !closed) {
+        const queue = dests.filter(d => !emittedDests.has(d));
+        const worker = async () => {
+            while (queue.length && !closed) {
+                const destination = queue.shift();
+                for (;;) {
+                    try {
+                        const { flights, source } = await cache.getOrFetch({ origin, destination, isoDate, force });
+                        const list = (flights || []).filter(f => !f.legs || !f.legs[0] || String(f.legs[0].departureDate).slice(0, 10) === isoDate);
+                        if (list.length) {
+                            found++;
+                            emittedDests.add(destination);
+                            send('destination', {
+                                destination,
+                                city: nameOf(destination),
+                                source,
+                                flights: formatForAnywhere(list),
+                            });
+                        }
+                        break;
+                    } catch (err) {
+                        if (err.code === 'RATE_LIMITED' && !closed) {
+                            const wait = Math.max(30, err.retryAfterSec || 60);
+                            send('waiting', { seconds: wait, egress: proxyStatus() });
+                            await new Promise(r => setTimeout(r, wait * 1000));
+                            continue;
+                        }
+                        send('destination_error', { destination, error: err.message });
+                        break;
+                    }
+                }
+                done++;
+                send('progress', { completed: done, total: dests.length, found });
+            }
+        };
+        const workers = Math.max(1, Math.min(4, Number(process.env.ANYWHERE_WORKERS) || 2));
+        await Promise.all(Array.from({ length: workers }, worker));
+    }
+
     if (!closed) {
-        send('complete', { completed: done, total: dests.length, found });
+        let nearbyAlternatives = [];
+        if (found === 0) {
+            try {
+                nearbyAlternatives = await findNearbyOperatingDates(origin, null, isoDate);
+                if (nearbyAlternatives.length) {
+                    send('nearby_dates', {
+                        origin,
+                        requestedDate: isoDate,
+                        alternatives: nearbyAlternatives,
+                    });
+                }
+            } catch {
+                /* ignore */
+            }
+        }
+        send('complete', { completed: done || dests.length, total: dests.length, found, nearbyAlternatives });
         res.end();
     }
 });

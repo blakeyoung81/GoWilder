@@ -76,17 +76,27 @@
     </aside>
 
     <main class="static-main">
-        <header class="glass-panel" style="padding:22px 24px;margin-bottom:20px;border-radius:var(--radius-lg);">
-            <p class="results-eyebrow" style="margin-bottom:6px;">Frontier · every destination</p>
-            <h2 style="font-size:1.75rem;margin-bottom:10px;">Anywhere</h2>
-            <p class="static-page-lead" style="margin-bottom:0;">
-                Pick where you're leaving from and a day. We search every Frontier destination you can reach (nonstop or one stop via your hub) and stream them in cheapest-first. GoWild seats are highlighted.
-            </p>
+        <header class="glass-panel" style="padding:22px 24px;margin-bottom:20px;border-radius:var(--radius-lg);display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px;">
+            <div>
+                <p class="results-eyebrow" style="margin-bottom:6px;">Frontier · every destination</p>
+                <h2 style="font-size:1.75rem;margin-bottom:10px;">Anywhere</h2>
+                <p class="static-page-lead" style="margin-bottom:0;">
+                    Pick where you're leaving from and a day. We search every Frontier destination you can reach (nonstop or one stop via your hub) and stream them in cheapest-first — with 1-click return flight lookup.
+                </p>
+            </div>
+            <div id="gw-net-badge" style="font-size:0.8rem;padding:6px 12px;border-radius:999px;background:rgba(31,122,77,0.1);border:1px solid rgba(31,122,77,0.3);color:var(--primary,#1f7a4d);font-weight:600;display:none;"></div>
         </header>
 
         <section class="glass-panel aw-form" style="border-radius:var(--radius-lg);">
-            <label>From<input id="aw-origin" class="search-input" maxlength="3" value="XNA"></label>
-            <label>Date<input id="aw-date" class="search-input" type="date"></label>
+            <label>Direction
+                <select id="aw-dir" class="search-input" style="width:140px;text-transform:none;">
+                    <option value="outbound">Outbound (From)</option>
+                    <option value="inbound">Inbound (To)</option>
+                </select>
+            </label>
+            <label>Airport<input id="aw-origin" class="search-input" maxlength="3" value="XNA"></label>
+            <label>Filter Dest<input id="aw-dest-filter" class="search-input" maxlength="3" placeholder="All (or MIA)" style="width:125px;"></label>
+            <label>Date<input id="aw-date" class="search-input" type="date" style="text-transform:none;width:165px;"></label>
             <label class="aw-check"><input id="aw-gw" type="checkbox"> GoWild seats only</label>
             <label class="aw-check"><input id="aw-force" type="checkbox"> Refresh live</label>
             <button id="aw-go" class="btn-primary" type="button"><i class="ph ph-magnifying-glass" aria-hidden="true"></i> Search everywhere</button>
@@ -94,6 +104,7 @@
         </section>
 
         <div id="aw-status" class="aw-status" aria-live="polite"></div>
+        <div id="aw-nearby" style="margin-bottom:14px;"></div>
         <div class="aw-bar"><div id="aw-bar"></div></div>
         <div id="aw-results" class="aw-results"></div>
     </main>
@@ -101,7 +112,7 @@
     <style>
         .aw-form { display:flex; flex-wrap:wrap; gap:14px; align-items:flex-end; padding:18px 20px; margin-bottom:16px; }
         .aw-form label { display:flex; flex-direction:column; gap:6px; font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; color:var(--text-muted); }
-        .aw-form .search-input { width:150px; text-transform:uppercase; }
+        .aw-form .search-input { width:120px; text-transform:uppercase; }
         .aw-form .aw-check { flex-direction:row; align-items:center; text-transform:none; letter-spacing:0; font-size:.95rem; color:var(--text-main); padding-bottom:10px; }
         .aw-form .btn-primary { width:auto; }
         .aw-stop { padding:10px 16px; border-radius:var(--radius-md); border:1px solid var(--border-subtle); background:transparent; color:var(--text-main); cursor:pointer; }
@@ -109,14 +120,18 @@
         .aw-bar { height:4px; background:var(--border-subtle); border-radius:4px; overflow:hidden; margin-bottom:16px; }
         .aw-bar > div { height:100%; width:0; background:var(--primary); transition:width .3s; }
         .aw-results { display:grid; gap:10px; }
-        .aw-card { display:grid; grid-template-columns: 1fr auto; gap:6px 16px; padding:14px 18px; border-radius:var(--radius-md); background:var(--bg-glass-heavy, #fff); border:1px solid var(--border-subtle); text-decoration:none; color:inherit; }
+        .aw-card { display:flex; flex-direction:column; gap:10px; padding:14px 18px; border-radius:var(--radius-md); background:var(--bg-glass-heavy, #fff); border:1px solid var(--border-subtle); color:inherit; }
         .aw-card:hover { border-color:var(--primary); }
+        .aw-card-top { display:grid; grid-template-columns: 1fr auto; gap:6px 16px; align-items:center; }
         .aw-dest { font-family:var(--font-header); font-size:1.15rem; font-weight:600; }
         .aw-dest small { color:var(--text-muted); font-weight:400; font-size:.85rem; margin-left:6px; }
-        .aw-meta { color:var(--text-muted); font-size:.88rem; }
+        .aw-meta { color:var(--text-muted); font-size:.88rem; margin-top:2px; }
         .aw-price { text-align:right; font-family:var(--font-header); font-weight:600; font-size:1.2rem; }
         .aw-gw { display:inline-block; margin-top:2px; padding:2px 8px; border-radius:999px; background:var(--gw-green, #1f7a4d); color:#fff; font-size:.8rem; font-weight:600; }
         .aw-std { color:var(--text-muted); font-size:.85rem; }
+        .aw-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; justify-content:space-between; border-top:1px solid var(--border-subtle); padding-top:8px; }
+        .aw-btn { padding:6px 12px; border-radius:999px; border:1px solid var(--primary,#1f7a4d); background:rgba(31,122,77,0.08); color:var(--text-main); font-size:0.82rem; font-weight:600; cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:5px; }
+        .aw-btn:hover { background:var(--primary,#1f7a4d); color:#fff; }
         @media (max-width:600px){ .aw-form .search-input{width:100%;} .aw-form label{flex:1 1 45%;} }
     </style>
 
@@ -126,54 +141,191 @@
         const params = new URLSearchParams(location.search);
         const tomorrow = new Date(Date.now() + 864e5);
         $('aw-date').value = params.get('date') || tomorrow.toLocaleDateString('en-CA');
-        if (params.get('origin')) $('aw-origin').value = params.get('origin');
+        if (params.get('origin')) $('aw-origin').value = params.get('origin').toUpperCase();
+        if (params.get('destination') || params.get('dest')) $('aw-dest-filter').value = (params.get('destination') || params.get('dest')).toUpperCase();
+        if (params.get('direction') === 'inbound') $('aw-dir').value = 'inbound';
         let es = null, rows = [];
 
+        // Check gowilder.net premium session
+        fetch('/api/gowilder-net/session').then(r => r.json()).then(s => {
+            if (s && s.valid && s.user) {
+                const badge = $('gw-net-badge');
+                badge.style.display = 'inline-flex';
+                badge.textContent = `✓ GoWilder.net ${s.user.is_premium ? 'Premium' : 'Connected'} (${s.user.email})`;
+            }
+        }).catch(() => {});
+
         const money = n => n == null ? '—' : '$' + Number(n).toFixed(2);
-        const best = f => ($('aw-gw').checked ? f.goWildFare : Math.min(...[f.goWildFare, f.standardFare].filter(v => v != null)));
+        const best = f => ($('aw-gw').checked ? f.goWildFare : Math.min(...[f.goWildFare, f.standardFare, f.price].filter(v => v != null && v > 0)));
         function bookUrl(o, d, iso) {
             const dt = new Date(iso + 'T12:00:00').toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
             return `https://booking.flyfrontier.com/Flight/InternalSelect?o1=${o}&d1=${d}&dd1=${encodeURIComponent(dt)}&ADT=1&mon=true&promo=&ftype=GW`;
         }
+
+        window.awSwitchDate = function(newIso) {
+            $('aw-date').value = newIso;
+            go();
+        };
+
+        window.awLoadReturn = async function(cardKey, retOrigin, retDest, retIso) {
+            const box = document.getElementById(`aw-ret-${cardKey}`);
+            if (!box) return;
+            box.hidden = false;
+            box.innerHTML = `<div style="font-size:0.88rem;color:var(--text-muted);padding:6px 0;">Searching return flights ${retOrigin} → ${retDest} on ${retIso}…</div>`;
+            try {
+                const res = await fetch(`/api/search?origin=${encodeURIComponent(retOrigin)}&destination=${encodeURIComponent(retDest)}&date=${encodeURIComponent(retIso)}`);
+                const data = await res.json();
+                const fls = Array.isArray(data.flights) ? data.flights : [];
+                if (!fls.length) {
+                    const nr = await fetch(`/api/nearby-dates?origin=${encodeURIComponent(retOrigin)}&destination=${encodeURIComponent(retDest)}&date=${encodeURIComponent(retIso)}`).then(r => r.json()).catch(() => null);
+                    const alts = (nr && Array.isArray(nr.alternatives)) ? nr.alternatives : [];
+                    box.innerHTML = `<div style="font-size:0.88rem;padding:8px;background:rgba(0,0,0,0.03);border-radius:8px;">
+                        No Frontier flights ${retOrigin} → ${retDest} on ${retIso}.
+                        ${alts.length ? `<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;">Nearest return dates: ${alts.map(a => `<button type="button" class="aw-btn" onclick="awLoadReturn('${cardKey}','${retOrigin}','${retDest}','${a.date}')">${a.date}${a.lowestPrice ? ` ($${Math.round(a.lowestPrice)})` : ''}</button>`).join('')}</div>` : ''}
+                    </div>`;
+                    return;
+                }
+                box.innerHTML = `
+                    <div style="font-size:0.85rem;font-weight:600;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+                        <span>Return Flights: ${retOrigin} → ${retDest} (${retIso})</span>
+                        <input type="date" value="${retIso}" style="padding:3px 6px;border-radius:6px;border:1px solid var(--border-subtle);" onchange="awLoadReturn('${cardKey}','${retOrigin}','${retDest}',this.value)">
+                    </div>
+                    ${fls.map(f => {
+                        const legsTxt = (f.legs || []).map(l => `F9 ${l.flightNumber} (${l.origin} ${l.departureTime}→${l.destination} ${l.arrivalTime})`).join(' + ');
+                        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;margin-top:4px;border-radius:6px;background:rgba(31,122,77,0.05);border:1px solid rgba(31,122,77,0.2);">
+                            <div>
+                                <div style="font-weight:600;font-size:0.9rem;">${f.departureTime} → ${f.arrivalTime} · ${f.duration} · ${f.stopsText}</div>
+                                <div style="font-size:0.8rem;color:var(--text-muted);">${legsTxt}</div>
+                            </div>
+                            <div style="display:flex;align-items:center;gap:8px;">
+                                ${f.goWildFare != null ? `<span class="aw-gw">GoWild ${money(f.goWildFare)}</span>` : ''}
+                                <strong>${money(f.standardFare ?? f.price)}</strong>
+                                <a class="aw-btn" href="${bookUrl(retOrigin, retDest, retIso)}" target="_blank" rel="noopener">Book Return ↗</a>
+                            </div>
+                        </div>`;
+                    }).join('')}
+                `;
+            } catch (e) {
+                box.innerHTML = `<div style="color:#b91c1c;font-size:0.85rem;">Error loading return: ${e.message}</div>`;
+            }
+        };
+
+        function renderNearby(alternatives, origin, requestedDate) {
+            if (!Array.isArray(alternatives) || !alternatives.length) {
+                $('aw-nearby').innerHTML = '';
+                return;
+            }
+            $('aw-nearby').innerHTML = `
+                <div class="glass-panel" style="padding:14px 18px;border-radius:var(--radius-md);border:1px solid rgba(31,122,77,0.35);background:rgba(31,122,77,0.08);">
+                    <div style="font-weight:600;margin-bottom:8px;">Frontier has 0 departures from ${origin} on ${requestedDate} — pick a nearby operating date:</div>
+                    <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                        ${alternatives.map(a => {
+                            const label = new Date(a.date + 'T12:00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+                            return `<button type="button" class="aw-btn" onclick="awSwitchDate('${a.date}')">${label}${a.lowestPrice ? ` · from $${Math.round(a.lowestPrice)}` : ''}</button>`;
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
         function render() {
             const gwOnly = $('aw-gw').checked;
+            const destFilter = $('aw-dest-filter').value.trim().toUpperCase();
+            const dir = $('aw-dir').value;
             const list = rows
+                .filter(r => !destFilter || (r.destination || r.origin) === destFilter)
                 .map(r => ({ ...r, flights: r.flights.filter(f => !gwOnly || f.goWildFare != null) }))
                 .filter(r => r.flights.length)
                 .map(r => ({ ...r, top: r.flights.slice().sort((a, b) => best(a) - best(b))[0] }))
                 .sort((a, b) => best(a.top) - best(b.top));
             const o = $('aw-origin').value.toUpperCase(), iso = $('aw-date').value;
-            $('aw-results').innerHTML = list.map(r => `
-                <a class="aw-card" href="${bookUrl(o, r.destination, iso)}" target="_blank" rel="noopener">
-                    <div>
-                        <div class="aw-dest">${r.destination}<small>${r.city || ''}</small></div>
-                        <div class="aw-meta">${r.top.departureTime} → ${r.top.arrivalTime} · ${r.top.stopsText} · ${r.top.duration}${r.flights.length > 1 ? ` · ${r.flights.length} options` : ''}</div>
+            const defRetDate = (() => {
+                const d = new Date(iso + 'T12:00:00');
+                d.setDate(d.getDate() + 3);
+                return d.toISOString().slice(0, 10);
+            })();
+            $('aw-results').innerHTML = list.map((r, idx) => {
+                const code = r.destination || r.origin;
+                const depCode = dir === 'inbound' ? code : o;
+                const arrCode = dir === 'inbound' ? o : code;
+                const legsTxt = Array.isArray(r.top.legs) && r.top.legs.length
+                    ? r.top.legs.map(l => `F9 ${l.flightNumber} (${l.origin} ${l.departureTime}→${l.destination} ${l.arrivalTime})`).join(' + ')
+                    : '';
+                return `
+                <div class="aw-card">
+                    <div class="aw-card-top">
+                        <div>
+                            <div class="aw-dest">${depCode} → ${arrCode}<small>${r.city || ''}</small></div>
+                            <div class="aw-meta">${r.top.departureTime} → ${r.top.arrivalTime} · ${r.top.stopsText} · ${r.top.duration}${r.flights.length > 1 ? ` · ${r.flights.length} options` : ''}</div>
+                            ${legsTxt ? `<div class="aw-meta" style="font-size:0.8rem;">${legsTxt}</div>` : ''}
+                        </div>
+                        <div class="aw-price">
+                            ${r.top.goWildFare != null ? `<div class="aw-gw">GoWild ${money(r.top.goWildFare)}${r.top.goWildSeatsRemaining ? ` · ${r.top.goWildSeatsRemaining} seats` : ''}</div>` : ''}
+                            <div class="${r.top.goWildFare != null ? 'aw-std' : ''}">${money(r.top.standardFare ?? r.top.price)}</div>
+                        </div>
                     </div>
-                    <div class="aw-price">
-                        ${r.top.goWildFare != null ? `<div class="aw-gw">GoWild ${money(r.top.goWildFare)}${r.top.goWildSeatsRemaining ? ` · ${r.top.goWildSeatsRemaining} seats` : ''}</div>` : ''}
-                        <div class="${r.top.goWildFare != null ? 'aw-std' : ''}">${money(r.top.standardFare)}</div>
+                    <div class="aw-actions">
+                        <button type="button" class="aw-btn" onclick="awLoadReturn('${idx}','${arrCode}','${depCode}','${defRetDate}')">
+                            <i class="ph ph-arrows-left-right"></i> Find Return Flights (${arrCode} → ${depCode})
+                        </button>
+                        <a class="aw-btn" href="${bookUrl(depCode, arrCode, iso)}" target="_blank" rel="noopener">
+                            Book ${depCode} → ${arrCode} on Frontier ↗
+                        </a>
                     </div>
-                </a>`).join('');
+                    <div id="aw-ret-${idx}" hidden></div>
+                </div>`;
+            }).join('');
         }
         function stop() { if (es) es.close(); es = null; $('aw-go').disabled = false; $('aw-stop').hidden = true; }
-        function go() {
-            stop(); rows = []; render();
-            const o = $('aw-origin').value.trim().toUpperCase(), iso = $('aw-date').value;
-            history.replaceState(null, '', `?origin=${o}&date=${iso}`);
+        async function go() {
+            stop(); rows = []; $('aw-nearby').innerHTML = ''; render();
+            const o = $('aw-origin').value.trim().toUpperCase(), iso = $('aw-date').value, dir = $('aw-dir').value;
+            const destFilter = $('aw-dest-filter').value.trim().toUpperCase();
+            history.replaceState(null, '', `?origin=${o}&date=${iso}&direction=${dir}${destFilter ? `&destination=${destFilter}` : ''}`);
             $('aw-go').disabled = true; $('aw-stop').hidden = false;
-            $('aw-status').textContent = 'Starting…'; $('aw-bar').style.width = '0';
+            $('aw-bar').style.width = '0';
+
+            if (dir === 'inbound') {
+                $('aw-status').textContent = `Searching all inbound Frontier origins into ${o} on ${iso}…`;
+                try {
+                    const res = await fetch(`/api/inbound?destination=${encodeURIComponent(o)}&date=${encodeURIComponent(iso)}`);
+                    const data = await res.json();
+                    rows = (data.origins || []).map(item => ({
+                        destination: item.origin,
+                        city: item.city,
+                        flights: item.flights || [],
+                    }));
+                    $('aw-bar').style.width = '100%';
+                    $('aw-status').textContent = `Done — ${rows.length} origins with flights into ${o} on ${iso}.`;
+                    render();
+                } catch (e) {
+                    $('aw-status').textContent = `Inbound search failed: ${e.message}`;
+                }
+                stop();
+                return;
+            }
+
+            $('aw-status').textContent = 'Starting…';
             es = new EventSource(`/api/anywhere?origin=${o}&date=${iso}${$('aw-force').checked ? '&force=1' : ''}`);
             es.addEventListener('start', e => { const d = JSON.parse(e.data); $('aw-status').textContent = `Searching ${d.total} destinations from ${o}…`; });
             es.addEventListener('destination', e => { rows.push(JSON.parse(e.data)); render(); });
             es.addEventListener('progress', e => { const d = JSON.parse(e.data); $('aw-bar').style.width = (100 * d.completed / d.total) + '%'; $('aw-status').textContent = `${d.completed} of ${d.total} checked · ${d.found} with flights`; });
             es.addEventListener('waiting', e => { const d = JSON.parse(e.data); $('aw-status').textContent = `Frontier is rate-limiting — resuming in ~${Math.ceil(d.seconds / 60)} min (results so far are below)`; });
-            es.addEventListener('complete', e => { const d = JSON.parse(e.data); $('aw-status').textContent = `Done — ${d.found} destinations with flights out of ${d.total}.`; stop(); });
+            es.addEventListener('nearby_dates', e => { const d = JSON.parse(e.data); renderNearby(d.alternatives, d.origin, d.requestedDate); });
+            es.addEventListener('complete', e => {
+                const d = JSON.parse(e.data);
+                $('aw-bar').style.width = '100%';
+                $('aw-status').textContent = `Done — ${d.found} destinations with flights out of ${d.total}.`;
+                if (d.found === 0 && d.nearbyAlternatives) renderNearby(d.nearbyAlternatives, o, iso);
+                stop();
+            });
             es.onerror = () => { if (es && es.readyState === EventSource.CLOSED) { $('aw-status').textContent += ' (connection closed)'; stop(); } };
         }
         $('aw-go').addEventListener('click', go);
         $('aw-stop').addEventListener('click', () => { stop(); $('aw-status').textContent += ' — stopped'; });
         $('aw-gw').addEventListener('change', render);
-        if (params.get('origin') && params.get('date')) go();
+        $('aw-dest-filter').addEventListener('input', render);
+        if (params.get('origin') || params.get('date') || params.get('screen')) go();
     })();
     </script>
 

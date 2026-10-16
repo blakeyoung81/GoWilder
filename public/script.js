@@ -944,13 +944,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const preParams = new URLSearchParams(window.location.search);
     const preOrigin = preParams.get('origin') || preParams.get('from');
     const preDest = preParams.get('dest') || preParams.get('destination');
+    const preDate = preParams.get('date');
+    const preDir = (preParams.get('direction') || '').toLowerCase();
+    const preScreen = (preParams.get('screen') || '').toLowerCase();
+
     if (preOrigin && originInput) {
         const o = preOrigin.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
-        if (o.length === 3) originInput.value = o;
+        if (o.length === 3) {
+            originInput.value = o;
+            const chipCode = document.querySelector('.airport-chip .code');
+            if (chipCode) chipCode.textContent = o;
+        }
     }
     if (preDest) {
         const d = preDest.trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3);
         if (d.length === 3) fareSearchDestFilter = d;
+    }
+    if (preDir === 'inbound' || preDir === 'outbound') {
+        flightDirection = preDir;
     }
 
     const updateContext = () => {
@@ -977,6 +988,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const toggleRoot = document.getElementById('flight-direction-toggle');
     if (toggleRoot) {
         toggleRoot.querySelectorAll('[data-dir]').forEach(btn => {
+            btn.classList.toggle('active', btn.getAttribute('data-dir') === flightDirection);
             btn.addEventListener('click', () => {
                 flightDirection = btn.getAttribute('data-dir');
                 toggleRoot.querySelectorAll('[data-dir]').forEach(b => b.classList.remove('active'));
@@ -999,7 +1011,19 @@ document.addEventListener('DOMContentLoaded', () => {
             updateContext();
         });
 
-        // Auto-center the active date card (tomorrow) on page load
+        if (preDate && /^\d{4}-\d{2}-\d{2}$/.test(preDate.trim())) {
+            const cleanPreDate = preDate.trim();
+            ensureDateCard(dateListEl, cleanPreDate, isoPick => {
+                selectedDateIso = isoPick;
+                updateContext();
+            });
+            dateListEl.querySelectorAll('.date-card').forEach(c => {
+                c.classList.toggle('active', c.dataset.iso === cleanPreDate);
+            });
+            selectedDateIso = cleanPreDate;
+        }
+
+        // Auto-center the active date card on page load
         setTimeout(() => {
             const activeCard = dateListEl.querySelector('.date-card.active');
             if (activeCard) {
@@ -1022,6 +1046,27 @@ document.addEventListener('DOMContentLoaded', () => {
     showGridState(container, emptyHomeStateHtml(), 'results-state--empty');
 
     updateContext();
+
+    window.switchSearchDateAndRun = function(iso, destFilter = undefined) {
+        if (!iso) return;
+        if (destFilter !== undefined) {
+            fareSearchDestFilter = destFilter || null;
+        }
+        if (dateListEl) {
+            ensureDateCard(dateListEl, iso, isoPick => {
+                selectedDateIso = isoPick;
+                updateContext();
+            });
+            dateListEl.querySelectorAll('.date-card').forEach(c => c.classList.toggle('active', c.dataset.iso === iso));
+            const targetCard = dateListEl.querySelector(`[data-iso="${iso}"]`);
+            if (targetCard) {
+                targetCard.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
+        }
+        selectedDateIso = iso;
+        updateContext();
+        handleSearch();
+    };
 
     document.addEventListener('gowilder:apply-planner-date', e => {
         const iso = e.detail && e.detail.iso;
@@ -1054,6 +1099,110 @@ document.addEventListener('DOMContentLoaded', () => {
             drawer.classList.add('open');
             if (arrow) arrow.style.transform = 'rotate(180deg)';
         }
+    };
+
+    window.loadReturnFlightsForCard = async function(cardId, retOrigin, retDest, retDateIso) {
+        const resultsEl = document.getElementById(`return-results-${cardId}`);
+        const dateInputEl = document.getElementById(`return-date-input-${cardId}`);
+        if (!resultsEl) return;
+        if (dateInputEl && dateInputEl.value !== retDateIso) dateInputEl.value = retDateIso;
+
+        // Highlight active chip
+        const panel = document.getElementById(`return-panel-${cardId}`);
+        if (panel) {
+            panel.querySelectorAll('[data-ret-date]').forEach(btn => {
+                const isAct = btn.getAttribute('data-ret-date') === retDateIso;
+                btn.style.background = isAct ? 'var(--primary, #1f7a4d)' : 'rgba(31,122,77,0.08)';
+                btn.style.color = isAct ? '#fff' : 'var(--text-main)';
+            });
+        }
+
+        resultsEl.innerHTML = `<div style="padding:10px 0;color:var(--text-muted);font-size:0.9rem;"><i class="ph ph-spinner ph-spin"></i> Searching return flights ${escapeHtml(retOrigin)} → ${escapeHtml(retDest)} on ${escapeHtml(retDateIso)}…</div>`;
+        try {
+            const res = await fetch(apiUrl(`/api/search?origin=${encodeURIComponent(retOrigin)}&destination=${encodeURIComponent(retDest)}&date=${encodeURIComponent(retDateIso)}`));
+            const data = await res.json();
+            const flights = Array.isArray(data.flights) ? data.flights : [];
+            if (!flights.length) {
+                const nearRes = await fetch(apiUrl(`/api/nearby-dates?origin=${encodeURIComponent(retOrigin)}&destination=${encodeURIComponent(retDest)}&date=${encodeURIComponent(retDateIso)}`)).catch(() => null);
+                const nearData = nearRes && nearRes.ok ? await nearRes.json() : null;
+                const alts = (nearData && Array.isArray(nearData.alternatives)) ? nearData.alternatives : [];
+                const altButtons = alts.map(a => {
+                    const dLabel = parseLocalISODate(a.date).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+                    return `<button type="button" onclick="loadReturnFlightsForCard('${cardId}','${retOrigin}','${retDest}','${a.date}')" style="padding:6px 12px;border-radius:999px;border:1px solid var(--primary,#1f7a4d);background:rgba(31,122,77,0.1);color:var(--text-main);cursor:pointer;font-weight:600;font-size:0.85rem;">${escapeHtml(dLabel)}${a.lowestPrice ? ` ($${Math.round(a.lowestPrice)})` : ''}</button>`;
+                }).join(' ');
+                resultsEl.innerHTML = `
+                    <div style="padding:10px 12px;border-radius:8px;background:rgba(0,0,0,0.03);font-size:0.9rem;">
+                        <strong>No Frontier return flights ${escapeHtml(retOrigin)} → ${escapeHtml(retDest)} on ${escapeHtml(retDateIso)}.</strong>
+                        ${altButtons ? `<div style="margin-top:8px;">Nearest operating return dates: <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;">${altButtons}</div></div>` : ''}
+                    </div>
+                `;
+                return;
+            }
+            const bookRetUrl = frontierBookingUrl(retOrigin, retDest, retDateIso);
+            resultsEl.innerHTML = flights.map(f => {
+                const gwBadge = f.goWildFare != null
+                    ? `<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:#1f7a4d;color:#fff;font-size:0.78rem;font-weight:600;margin-right:6px;">GoWild $${Math.round(f.goWildFare)}${f.goWildSeatsRemaining ? ` · ${f.goWildSeatsRemaining} seats` : ''}</span>`
+                    : '';
+                const legsSummary = Array.isArray(f.legs) && f.legs.length
+                    ? f.legs.map(l => `F9 ${l.flightNumber} (${l.origin} ${l.departureTime} → ${l.destination} ${l.arrivalTime})`).join(' + ')
+                    : '';
+                return `
+                    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:10px 12px;margin-top:8px;border-radius:8px;border:1px solid var(--border-subtle,#e2e0d8);background:var(--bg-glass-heavy,#fff);">
+                        <div>
+                            <div style="font-weight:600;font-size:0.96rem;">${escapeHtml(f.departureTime)} → ${escapeHtml(f.arrivalTime)} · <span style="color:var(--text-muted);font-weight:500;">${escapeHtml(f.duration)} · ${escapeHtml(f.stopsText)}</span></div>
+                            ${legsSummary ? `<div style="font-size:0.82rem;color:var(--text-muted);margin-top:2px;">${escapeHtml(legsSummary)}</div>` : ''}
+                        </div>
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <div style="text-align:right;">
+                                ${gwBadge}
+                                <span style="font-weight:700;font-size:1.05rem;">$${Math.round(f.price || f.standardFare || 0)}</span>
+                            </div>
+                            <a href="${escapeHtml(bookRetUrl)}" target="_blank" rel="noopener noreferrer" class="btn-book-card" style="display:inline-flex;padding:6px 12px;font-size:0.85rem;">Book Return <i class="ph ph-arrow-square-out" style="margin-left:4px;"></i></a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } catch (err) {
+            resultsEl.innerHTML = `<div style="color:#b91c1c;font-size:0.88rem;">Could not load return flights: ${escapeHtml(err.message)}</div>`;
+        }
+    };
+
+    window.openReturnFlightsPanel = function(cardId, depAirport, arrAirport, outboundDateIso) {
+        const drawer = document.getElementById(`legs-${cardId}`);
+        const arrow = document.getElementById(`arrow-${cardId}`);
+        if (drawer && !drawer.classList.contains('open')) {
+            drawer.classList.add('open');
+            if (arrow) arrow.style.transform = 'rotate(180deg)';
+        }
+        const panel = document.getElementById(`return-panel-${cardId}`);
+        if (!panel) return;
+        panel.hidden = false;
+
+        // Build 8 quick return date chips starting 1 day after outbound
+        const baseDate = parseLocalISODate(outboundDateIso || selectedDateIso || toLocalISODate(new Date()));
+        const chipsEl = document.getElementById(`return-chips-${cardId}`);
+        let defaultRetIso = '';
+        if (chipsEl && !chipsEl.hasChildNodes()) {
+            const chips = [];
+            for (let offset = 1; offset <= 10; offset++) {
+                const d = new Date(baseDate);
+                d.setDate(baseDate.getDate() + offset);
+                const iso = toLocalISODate(d);
+                const dow = d.getDay();
+                // Frontier flies into XNA on Thursdays (4) & Sundays (0)
+                const isPreferred = (arrAirport === 'XNA' || depAirport === 'XNA') ? (dow === 0 || dow === 4) : (offset === 3);
+                if (!defaultRetIso && isPreferred) defaultRetIso = iso;
+                const label = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+                chips.push(`<button type="button" data-ret-date="${iso}" onclick="loadReturnFlightsForCard('${cardId}','${arrAirport}','${depAirport}','${iso}')" style="padding:5px 10px;border-radius:999px;border:1px solid var(--border-subtle,#d5d3cb);background:rgba(31,122,77,0.08);cursor:pointer;font-size:0.82rem;font-weight:${isPreferred ? '600' : '400'};">${escapeHtml(label)}</button>`);
+            }
+            chipsEl.innerHTML = chips.join('');
+        }
+        if (!defaultRetIso) {
+            const d = new Date(baseDate);
+            d.setDate(baseDate.getDate() + 3);
+            defaultRetIso = toLocalISODate(d);
+        }
+        window.loadReturnFlightsForCard(cardId, arrAirport, depAirport, defaultRetIso);
     };
 
     function formatLegDate(dateStr) {
@@ -1110,23 +1259,14 @@ document.addEventListener('DOMContentLoaded', () => {
         card.tabIndex = 0;
         card.style.animationDelay = `${index * 0.045}s`;
 
-        const fareLabel = flight.isGoWild ? 'GoWild!' : 'Standard';
-        const fareClass = flight.isGoWild ? 'fare-gowild' : 'fare-standard';
-
         const origin = (originInput && originInput.value.trim().toUpperCase()) || 'XNA';
         const depAirport = flightDirection === 'inbound' ? destInfo.code : origin;
         const arrAirport = flightDirection === 'inbound' ? origin : destInfo.code;
         const bookUrl = frontierBookingUrl(depAirport, arrAirport, selectedDateIso);
 
-        /* Availability strip — real, GoWild-Pass-relevant signals. Frontier's
-           public fare data doesn't expose live seat counts (they live in the
-           booking flow), so we surface the GoWild fare + whether it's bookable
-           yet, and a "seats left" badge only if a count is actually present. */
         const gwFare = Number(flight.goWildFare);
         const seats = flight.isGoWild ? Number(flight.goWildSeatsRemaining) : Number(flight.standardSeatsRemaining);
         const availBits = [];
-        // Only show the GoWild fare (the signal a pass holder cares about) when it
-        // differs from the headline price — the price box already shows the main fare.
         if (Number.isFinite(gwFare) && gwFare > 0 && !flight.isGoWild) {
             availBits.push(
                 flight.goWildBookable
@@ -1137,6 +1277,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (Number.isFinite(seats) && seats > 0) {
             availBits.push(`<span class="avail-chip ${seats <= 4 ? 'avail-low' : ''}"><i class="ph ph-armchair"></i> ${seats} seat${seats === 1 ? '' : 's'} left</span>`);
         }
+        availBits.push(
+            `<button type="button" class="avail-chip" style="cursor:pointer;border:1px solid var(--primary,#1f7a4d);background:rgba(31,122,77,0.08);color:var(--text-main);font-weight:600;" onclick="event.stopPropagation(); openReturnFlightsPanel('${cardId}','${depAirport}','${arrAirport}','${selectedDateIso}')"><i class="ph ph-arrows-left-right"></i> Find Return (${arrAirport} → ${depAirport})</button>`
+        );
         const availStrip = availBits.length ? `<div class="card-availability">${availBits.join('')}</div>` : '';
 
         card.innerHTML = `
@@ -1148,7 +1291,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     </div>
                     <div class="time-block">
                         <div class="times">${flight.departureTime} – ${flight.arrivalTime}</div>
-                        <div class="route-airports">${depAirport} <i class="ph ph-arrow-right"></i> ${arrAirport}</div>
+                        <div class="route-airports">${depAirport} <i class="ph ph-arrow-right"></i> ${arrAirport} <small style="color:var(--text-muted);font-weight:400;margin-left:4px;">${escapeHtml(destInfo.dest || '')}</small></div>
                     </div>
                 </div>
                 <div class="card-mid">
@@ -1169,11 +1312,22 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="card-details-drawer" id="legs-${cardId}">
                 <div class="details-inner">
                     ${renderLegsHtml(flight.legs)}
-                    <div style="margin-top: 14px; text-align: right;">
+                    <div style="margin-top: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+                        <button type="button" class="btn-secondary" style="padding:8px 14px;border-radius:8px;cursor:pointer;" onclick="openReturnFlightsPanel('${cardId}','${depAirport}','${arrAirport}','${selectedDateIso}')">
+                            <i class="ph ph-arrows-left-right" aria-hidden="true"></i> Find Return Flights (${arrAirport} → ${depAirport})
+                        </button>
                         <a href="${bookUrl}" target="_blank" rel="noopener noreferrer" class="btn-book-card" style="display: inline-flex;">
-                            <span>Book Route</span>
+                            <span>Book Outbound (${depAirport} → ${arrAirport})</span>
                             <i class="ph ph-arrow-square-out" aria-hidden="true" style="margin-left: 4px;"></i>
                         </a>
+                    </div>
+                    <div id="return-panel-${cardId}" hidden style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border-subtle,#d5d3cb);">
+                        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+                            <strong style="font-size:0.95rem;"><i class="ph ph-airplane-landing"></i> Return Flights: ${arrAirport} → ${depAirport}</strong>
+                            <input type="date" id="return-date-input-${cardId}" class="search-input" style="width:auto;padding:4px 8px;font-size:0.85rem;" onchange="loadReturnFlightsForCard('${cardId}','${arrAirport}','${depAirport}',this.value)">
+                        </div>
+                        <div id="return-chips-${cardId}" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px;"></div>
+                        <div id="return-results-${cardId}"></div>
                     </div>
                 </div>
             </div>
@@ -1330,12 +1484,47 @@ document.addEventListener('DOMContentLoaded', () => {
         const dirPhrase = flightDirection === 'inbound' ? `into ${origin}` : `from ${origin}`;
 
         if (aggregated.length === 0) {
+            let nearbyHtml = '';
+            try {
+                const nearRes = await fetch(
+                    apiUrl(
+                        `/api/nearby-dates?origin=${encodeURIComponent(origin)}${
+                            fareSearchDestFilter ? `&destination=${encodeURIComponent(fareSearchDestFilter)}` : ''
+                        }&date=${encodeURIComponent(dateStr)}`
+                    )
+                );
+                if (nearRes.ok) {
+                    const nearData = await nearRes.json();
+                    const alts = Array.isArray(nearData.alternatives) ? nearData.alternatives : [];
+                    if (alts.length > 0) {
+                        const btns = alts.map(a => {
+                            const dLabel = parseLocalISODate(a.date).toLocaleDateString('en-US', {
+                                weekday: 'short',
+                                month: 'short',
+                                day: 'numeric',
+                            });
+                            return `<button type="button" onclick="switchSearchDateAndRun('${a.date}')" class="btn-primary" style="width:auto;padding:8px 14px;font-size:0.9rem;display:inline-flex;align-items:center;gap:6px;"><i class="ph ph-calendar-check"></i> ${escapeHtml(dLabel)}${a.lowestPrice ? ` · from $${Math.round(a.lowestPrice)}` : ''}</button>`;
+                        }).join(' ');
+                        nearbyHtml = `
+                            <div style="margin-top:14px;padding:14px;border-radius:10px;background:rgba(31,122,77,0.08);border:1px solid rgba(31,122,77,0.25);">
+                                <div style="font-weight:600;margin-bottom:8px;">Frontier doesn't fly ${escapeHtml(dirPhrase)} on ${escapeHtml(dateStr)} — nearest operating dates:</div>
+                                <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">${btns}</div>
+                                <div style="margin-top:10px;font-size:0.86rem;">
+                                    Or jump directly to <strong>XNA → MIA</strong> on <a href="#" onclick="event.preventDefault(); switchSearchDateAndRun('2026-10-29','MIA')">Thu, Oct 29</a> or <a href="anywhere.html?origin=${encodeURIComponent(origin)}&date=${encodeURIComponent(alts[0].date)}">search all 48 destinations on Anywhere →</a>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+            } catch {
+                /* ignore nearby probe failure */
+            }
             const faultLine = searchFault
                 ? `<br><span class="results-error-detail">${escapeHtml(searchFault)}</span>`
                 : '';
             showGridState(
                 container,
-                `<strong>No flights surfaced ${dirPhrase}.</strong><br>Frontier may not be selling seats that day, or the fare request timed out. Try another date and confirm the server is running (<code>npm start</code> from this project folder).${faultLine}`
+                `<strong>No Frontier flights surfaced ${dirPhrase} on ${escapeHtml(dateStr)}.</strong><br>Frontier only operates from ${escapeHtml(origin)} on select days of the week (e.g., Thursdays &amp; Sundays for XNA).${faultLine}${nearbyHtml}`
             );
         } else {
             applyFiltersAndRender();
@@ -1355,6 +1544,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     searchBtn.addEventListener('click', handleSearch);
+
+    // Auto-run search if deep-linked with ?date=..., ?screen=departure_flights, or ?dest=...
+    if (!openPlannerDeepLink && (preDate || preDest || preScreen === 'departure_flights' || preScreen === 'return_flights')) {
+        setTimeout(() => {
+            handleSearch();
+        }, 80);
+    }
 
     // Delegated handler: "Open as shareable page" on any AI itinerary set.
     document.addEventListener('click', e => {

@@ -8,3 +8,4 @@ server.log
 .vercel
 .env*
 data/frontier-session.json*
+data/gowilder-net-token.json*
