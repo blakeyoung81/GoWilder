@@ -3,7 +3,7 @@
   "functions": {
     "api/index.js": {
       "maxDuration": 60,
-      "includeFiles": "data/*.txt"
+      "includeFiles": "data/{*.txt,gowild.sqlite}"
     }
   },
   "rewrites": [

@@ -371,8 +371,9 @@ app.post('/api/plan', async (req, res) => {
      * sent — once `Content-Type: text/event-stream` goes out, the client's
      * stream parser can no longer read a plain JSON error body.
      */
+    const isOwner = /^blakeyoung81@gmail\.com$/i.test(String(req.userEmail || '').trim());
     let trialAlreadyUsed = false;
-    if (!req.localNoAuth) try {
+    if (!req.localNoAuth && !isOwner) try {
         const supabase = getSupabaseAdmin();
         const [subRes, userRes] = await Promise.all([
             supabase.from('subscriptions').select('status').eq('user_id', req.userId).maybeSingle(),
@@ -732,7 +733,8 @@ app.get('/api/compare-airlines/day', async (req, res) => {
 });
 
 app.get('/api/account', async (req, res) => {
-    if (req.localNoAuth) {
+    const isOwner = /^blakeyoung81@gmail\.com$/i.test(String(req.userEmail || '').trim());
+    if (req.localNoAuth || isOwner) {
         return res.json({ email: req.userEmail, subscriptionStatus: 'active', currentPeriodEnd: null, plannerTrialUsed: false });
     }
     try {

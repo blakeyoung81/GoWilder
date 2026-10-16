@@ -268,28 +268,52 @@ async function signOut() {
     window.location.href = '/';
 }
 
+let latestAccessToken = null;
+
+function wrapEventSource() {
+    if (!window.EventSource || window.EventSource.__gwWrapped) return;
+    const NativeEventSource = window.EventSource;
+    function AuthedEventSource(url, eventSourceInitDict) {
+        let finalUrl = String(url || '');
+        const isApi = finalUrl.startsWith('/api/') || /^https?:\/\/[^/]+\/api\//.test(finalUrl);
+        if (isApi && latestAccessToken && !/[?&]token=/.test(finalUrl)) {
+            finalUrl += (finalUrl.includes('?') ? '&' : '?') + 'token=' + encodeURIComponent(latestAccessToken);
+        }
+        return new NativeEventSource(finalUrl, eventSourceInitDict);
+    }
+    AuthedEventSource.prototype = NativeEventSource.prototype;
+    AuthedEventSource.CONNECTING = NativeEventSource.CONNECTING;
+    AuthedEventSource.OPEN = NativeEventSource.OPEN;
+    AuthedEventSource.CLOSED = NativeEventSource.CLOSED;
+    AuthedEventSource.__gwWrapped = true;
+    window.EventSource = AuthedEventSource;
+}
+
 function wrapFetch() {
+    if (window.fetch.__gwWrapped) return;
     const original = window.fetch.bind(window);
-    window.fetch = async (input, init = {}) => {
+    const wrapped = async (input, init = {}) => {
         const url = typeof input === 'string' ? input : (input && input.url) || '';
         const isApi = url.startsWith('/api/') || /^https?:\/\/[^/]+\/api\//.test(url);
         const skip = url.startsWith('/api/config') || url.startsWith('/api/webhooks/');
         if (isApi && !skip) {
-            // If auth itself is broken (bad config, network down), proceed without
-            // a token rather than throwing — the server correctly 401s, and the
-            // response handler below re-shows the gate.
-            const token = await getAccessToken().catch(() => null);
-            if (token) {
-                init = { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${token}` } };
+            const disabled = await isAuthDisabled().catch(() => false);
+            if (!disabled) {
+                let token = await getAccessToken().catch(() => null);
+                if (!token) {
+                    const sess = await requireSession().catch(() => null);
+                    token = sess ? sess.access_token : null;
+                }
+                if (token) {
+                    latestAccessToken = token;
+                    init = { ...init, headers: { ...(init.headers || {}), Authorization: `Bearer ${token}` } };
+                }
             }
         }
         const res = await original(input, init);
         if (isApi && !skip && res.status === 401) {
-            // A locally-cached session just got refused by the server (deleted
-            // user, revoked/expired token, etc.) — the nav still shows the stale
-            // identity unless we explicitly clear it. Sign out client-side too,
-            // or the same invalid session keeps getting reused on every reload.
             sessionPromise = null;
+            latestAccessToken = null;
             updateNavUI(null);
             notifyChange(null);
             getClient().then(c => c.auth.signOut()).catch(() => {});
@@ -297,7 +321,13 @@ function wrapFetch() {
         }
         return res;
     };
+    wrapped.__gwWrapped = true;
+    window.fetch = wrapped;
 }
+
+// Wrap fetch and EventSource immediately so inline scripts never fire unauthenticated /api/* calls
+wrapFetch();
+wrapEventSource();
 
 async function init() {
     if (await isAuthDisabled()) {
@@ -305,23 +335,23 @@ async function init() {
         notifyChange(LOCAL_SESSION);
         return;
     }
-    wrapFetch();
     const oauthError = consumeOAuthError();
     try {
         const client = await getClient();
         const session = await getSession();
+        latestAccessToken = session ? session.access_token : null;
         updateNavUI(session);
         if (!session) showGate(oauthError);
+        else notifyChange(session);
 
         client.auth.onAuthStateChange((_event, session) => {
+            latestAccessToken = session ? session.access_token : null;
             updateNavUI(session);
             notifyChange(session);
             if (session && modalEl) modalEl.classList.remove('is-open');
             if (!session) showGate();
         });
     } catch (err) {
-        // Auth itself is broken (missing config, network down, etc.) — fail
-        // CLOSED. Never let a setup error silently unlock the whole site.
         console.error('Go Wild Flight Finder auth failed to initialize:', err.message);
         showConfigError(err.message);
         return;
@@ -336,7 +366,6 @@ async function init() {
 
 window.GoWilderAuth = {
     getSession, getAccessToken, requireSession, signOut,
-    /** Subscribe to auth state changes: fn(session|null). Returns an unsubscribe function. */
     onChange(fn) {
         changeListeners.push(fn);
         return () => {

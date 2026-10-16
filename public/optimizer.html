@@ -808,7 +808,7 @@
         }
 
         // Initialize from URL params or default XNA -> MIA Oct 29 - Nov 1
-        (function init() {
+        function startOptimizerApp() {
             const params = new URLSearchParams(window.location.search);
             if (params.get('origin')) document.getElementById('opt-origin').value = params.get('origin').toUpperCase();
             if (params.get('destination')) document.getElementById('opt-dest').value = params.get('destination').toUpperCase();
@@ -818,7 +818,19 @@
 
             runOptimizer(false);
             refreshTracker(false);
-        })();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            if (window.GoWilderAuth) {
+                window.GoWilderAuth.requireSession().then(() => startOptimizerApp());
+                window.GoWilderAuth.onChange(session => {
+                    if (session) startOptimizerApp();
+                });
+            } else {
+                startOptimizerApp();
+            }
+        });
     </script>
+    <script type="module" src="auth.js?v=1"></script>
 </body>
 </html>
