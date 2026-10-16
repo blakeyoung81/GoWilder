@@ -445,13 +445,16 @@ function plannerOpenSharePage(options, summary) {
 
 const PLANNER_STORE_KEY = 'gowilder-planner-store-v1';
 
-function frontierBookingUrl(origin, destination, isoDate) {
-    const parts = isoDate.split('-').map(Number);
+function frontierBookingUrl(origin, destination, isoDate, ftype = 'GW') {
+    const cleanIso = String(isoDate || '').slice(0, 10);
+    const parts = cleanIso.split('-').map(Number);
     const y = parts[0];
     const m = parts[1];
     const day = parts[2];
     const cal = new Date(y, m - 1, day);
-    const dd = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(cal);
+    const dd = Number.isNaN(cal.getTime())
+        ? cleanIso
+        : new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(cal);
     const q = new URLSearchParams({
         o1: origin,
         d1: destination,
@@ -459,7 +462,7 @@ function frontierBookingUrl(origin, destination, isoDate) {
         ADT: '1',
         mon: 'true',
         promo: '',
-        ftype: 'STD',
+        ftype: ftype || 'GW',
     });
     return `https://booking.flyfrontier.com/Flight/InternalSelect?${q.toString()}`;
 }
@@ -1223,6 +1226,10 @@ document.addEventListener('DOMContentLoaded', () => {
         legs.forEach((leg, idx) => {
             const isSkiplagGetOff = skiplagGetOffAirport && leg.destination === skiplagGetOffAirport;
             const isSkippedLeg = skiplagGetOffAirport && idx > legs.findIndex(l => l.destination === skiplagGetOffAirport);
+            const legIso = String(leg.departureDate || leg.departureDateTime || selectedDateIso || '').slice(0, 10);
+            const legGwUrl = (leg.origin && leg.destination && /^\d{4}-\d{2}-\d{2}$/.test(legIso))
+                ? frontierBookingUrl(leg.origin, leg.destination, legIso, 'GW')
+                : null;
 
             html += `
                 <div class="leg-item ${isSkippedLeg ? 'skipped-leg' : ''} ${isSkiplagGetOff ? 'get-off-leg' : ''}">
@@ -1239,8 +1246,9 @@ document.addEventListener('DOMContentLoaded', () => {
                             <div><i class="ph ph-clock"></i> Depart: <strong>${leg.departureTime || ''}</strong> (${formatLegDate(leg.departureDate || leg.departureDateTime)})</div>
                             <div><i class="ph ph-check-circle"></i> Arrive: <strong>${leg.arrivalTime || ''}</strong> (${formatLegDate(leg.arrivalDate || leg.arrivalDateTime)})</div>
                         </div>
-                        <div class="leg-meta">
+                        <div class="leg-meta" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
                             <span>Duration: ${leg.duration || ''}</span>
+                            ${legGwUrl ? `<a href="${escapeHtml(legGwUrl)}" target="_blank" rel="noopener noreferrer" style="font-size:0.8rem;font-weight:600;color:var(--primary,#1f7a4d);text-decoration:none;">Book Leg ${idx + 1} (${leg.origin}→${leg.destination}) on GoWild ↗</a>` : ''}
                             ${isSkiplagGetOff ? `<span class="get-off-callout"><i class="ph ph-user-check"></i> GET OFF HERE — SKIP NEXT LEGS</span>` : ''}
                             ${isSkippedLeg ? `<span class="skipped-callout"><i class="ph ph-x-circle"></i> DISCARDED LEG</span>` : ''}
                         </div>
@@ -1255,32 +1263,38 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderFlightCard(flight, destInfo, index) {
         const card = document.createElement('div');
         const cardId = `flight-${index}`;
-        card.className = 'flight-card' + (flight.isGoWild ? ' is-gowild-card' : '');
+        const gwFare = Number(flight.goWildFare);
+        const stdFare = Number(flight.standardFare || flight.price);
+        const hasGoWild = Number.isFinite(gwFare) && gwFare > 0;
+        card.className = 'flight-card' + ((flight.isGoWild || hasGoWild) ? ' is-gowild-card' : '');
         card.tabIndex = 0;
         card.style.animationDelay = `${index * 0.045}s`;
 
         const origin = (originInput && originInput.value.trim().toUpperCase()) || 'XNA';
         const depAirport = flightDirection === 'inbound' ? destInfo.code : origin;
         const arrAirport = flightDirection === 'inbound' ? origin : destInfo.code;
-        const bookUrl = frontierBookingUrl(depAirport, arrAirport, selectedDateIso);
+        const bookGwUrl = frontierBookingUrl(depAirport, arrAirport, selectedDateIso, 'GW');
+        const bookStdUrl = frontierBookingUrl(depAirport, arrAirport, selectedDateIso, 'STD');
 
-        const gwFare = Number(flight.goWildFare);
-        const seats = flight.isGoWild ? Number(flight.goWildSeatsRemaining) : Number(flight.standardSeatsRemaining);
+        const seats = hasGoWild ? Number(flight.goWildSeatsRemaining) : Number(flight.standardSeatsRemaining);
         const availBits = [];
-        if (Number.isFinite(gwFare) && gwFare > 0 && !flight.isGoWild) {
+        if (hasGoWild) {
             availBits.push(
-                flight.goWildBookable
-                    ? `<span class="avail-chip avail-gowild is-on"><i class="ph-fill ph-lightning"></i> GoWild $${Math.round(gwFare)} · bookable now</span>`
-                    : `<span class="avail-chip avail-gowild"><i class="ph ph-lightning"></i> GoWild $${Math.round(gwFare)} · opens near departure</span>`
+                `<a href="${escapeHtml(bookGwUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" class="avail-chip avail-gowild is-on" style="text-decoration:none;"><i class="ph-fill ph-lightning"></i> GoWild! $${gwFare.toFixed(2)}${seats > 0 ? ` · ${seats} seats` : ''} · Book GoWild ↗</a>`
             );
         }
-        if (Number.isFinite(seats) && seats > 0) {
-            availBits.push(`<span class="avail-chip ${seats <= 4 ? 'avail-low' : ''}"><i class="ph ph-armchair"></i> ${seats} seat${seats === 1 ? '' : 's'} left</span>`);
+        if (Number.isFinite(stdFare) && stdFare > 0) {
+            availBits.push(
+                `<a href="${escapeHtml(bookStdUrl)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();" class="avail-chip" style="text-decoration:none;"><i class="ph ph-ticket"></i> Standard $${stdFare.toFixed(2)} ↗</a>`
+            );
         }
         availBits.push(
             `<button type="button" class="avail-chip" style="cursor:pointer;border:1px solid var(--primary,#1f7a4d);background:rgba(31,122,77,0.08);color:var(--text-main);font-weight:600;" onclick="event.stopPropagation(); openReturnFlightsPanel('${cardId}','${depAirport}','${arrAirport}','${selectedDateIso}')"><i class="ph ph-arrows-left-right"></i> Find Return (${arrAirport} → ${depAirport})</button>`
         );
         const availStrip = availBits.length ? `<div class="card-availability">${availBits.join('')}</div>` : '';
+
+        const headlinePrice = hasGoWild ? gwFare : stdFare;
+        const headlineLabel = hasGoWild ? 'GoWild! Fare' : 'Standard';
 
         card.innerHTML = `
             <div class="card-summary" onclick="toggleLegs('${cardId}')">
@@ -1302,8 +1316,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 </div>
                 <div class="card-right">
                     <div class="price-box">
-                        <span class="price-val">$${Math.round(flight.price)}</span>
-                        <span class="price-lbl">${flight.isGoWild ? 'GoWild! Fare' : 'Standard'}</span>
+                        <span class="price-val">$${Math.round(headlinePrice || flight.price || 0)}</span>
+                        <span class="price-lbl">${headlineLabel}</span>
                     </div>
                     <i class="ph ph-caret-down expand-arrow" id="arrow-${cardId}"></i>
                 </div>
@@ -1316,10 +1330,16 @@ document.addEventListener('DOMContentLoaded', () => {
                         <button type="button" class="btn-secondary" style="padding:8px 14px;border-radius:8px;cursor:pointer;" onclick="openReturnFlightsPanel('${cardId}','${depAirport}','${arrAirport}','${selectedDateIso}')">
                             <i class="ph ph-arrows-left-right" aria-hidden="true"></i> Find Return Flights (${arrAirport} → ${depAirport})
                         </button>
-                        <a href="${bookUrl}" target="_blank" rel="noopener noreferrer" class="btn-book-card" style="display: inline-flex;">
-                            <span>Book Outbound (${depAirport} → ${arrAirport})</span>
-                            <i class="ph ph-arrow-square-out" aria-hidden="true" style="margin-left: 4px;"></i>
-                        </a>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                            <a href="${escapeHtml(bookGwUrl)}" target="_blank" rel="noopener noreferrer" class="btn-book-card" style="display: inline-flex; background: var(--gw-green, #1f7a4d);">
+                                <span>Book GoWild! (${depAirport} → ${arrAirport})${hasGoWild ? ` · $${gwFare.toFixed(2)}` : ''}</span>
+                                <i class="ph ph-arrow-square-out" aria-hidden="true" style="margin-left: 4px;"></i>
+                            </a>
+                            <a href="${escapeHtml(bookStdUrl)}" target="_blank" rel="noopener noreferrer" class="btn-book-card" style="display: inline-flex; opacity: 0.9;">
+                                <span>Book Standard${Number.isFinite(stdFare) && stdFare > 0 ? ` · $${stdFare.toFixed(2)}` : ''}</span>
+                                <i class="ph ph-arrow-square-out" aria-hidden="true" style="margin-left: 4px;"></i>
+                            </a>
+                        </div>
                     </div>
                     <div id="return-panel-${cardId}" hidden style="margin-top:16px;padding-top:14px;border-top:1px dashed var(--border-subtle,#d5d3cb);">
                         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
@@ -1358,18 +1378,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (priceVal !== 'any') {
             const maxPrice = Number(priceVal);
-            filtered = filtered.filter(item => Number(item.flight.price) <= maxPrice);
+            filtered = filtered.filter(item => Number(item.flight.goWildFare || item.flight.price) <= maxPrice);
         }
 
         if (fareVal === 'gowild') {
-            filtered = filtered.filter(item => item.flight.isGoWild === true);
+            filtered = filtered.filter(item => item.flight.isGoWild === true || Number(item.flight.goWildFare) > 0);
         } else if (fareVal === 'standard') {
-            filtered = filtered.filter(item => item.flight.isGoWild === false);
+            filtered = filtered.filter(item => Number(item.flight.standardFare || item.flight.price) > 0);
         }
 
         // 2. Sort results
         if (sortVal === 'price') {
-            filtered.sort((a, b) => Number(a.flight.price) - Number(b.flight.price));
+            filtered.sort((a, b) => {
+                const pa = Number(a.flight.goWildFare || a.flight.price || 0);
+                const pb = Number(b.flight.goWildFare || b.flight.price || 0);
+                return pa - pb;
+            });
         } else if (sortVal === 'duration') {
             filtered.sort((a, b) => {
                 const getSec = f => {

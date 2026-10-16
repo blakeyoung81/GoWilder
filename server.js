@@ -768,17 +768,31 @@ function mapFlightFares(flights, goWild = false) {
     if (!Array.isArray(flights)) return [];
     return flights.map(f => {
         let price = f.price;
-        let isGoWild = f.isGoWild;
+        let isGoWild = !!f.isGoWild;
+        const gwFare = f.goWildFare != null && Number(f.goWildFare) > 0 ? Number(f.goWildFare) : null;
+        const stdFare = f.standardFare != null && Number(f.standardFare) > 0 ? Number(f.standardFare) : null;
+        const hasGoWild = gwFare != null && (f.goWildBookable !== false || Number(f.goWildSeatsRemaining) > 0);
+
         if (f.carrier === 'F9') {
-            if (goWild) {
-                price = f.goWildFare ?? f.price;
+            if (goWild && gwFare != null) {
+                price = gwFare;
                 isGoWild = true;
-            } else {
-                price = f.standardFare ?? f.price;
+            } else if (hasGoWild && (stdFare == null || gwFare <= stdFare)) {
+                price = gwFare;
+                isGoWild = true;
+            } else if (stdFare != null) {
+                price = stdFare;
                 isGoWild = false;
             }
         }
-        return { ...f, price: Number(price), isGoWild };
+        return {
+            ...f,
+            price: Number(price || gwFare || stdFare || 0),
+            isGoWild,
+            goWildBookable: hasGoWild,
+            goWildFare: gwFare,
+            standardFare: stdFare,
+        };
     });
 }
 
@@ -880,7 +894,7 @@ async function findNearbyOperatingDates(origin, destination, isoDate) {
                     f => !f.legs || !f.legs[0] || String(f.legs[0].departureDate).slice(0, 10) === candDate
                 );
                 if (valid.length > 0) {
-                    const prices = valid.map(f => Number(f.price || f.standardFare || 0)).filter(n => n > 0);
+                    const prices = valid.map(f => Number(f.goWildFare || f.price || f.standardFare || 0)).filter(n => n > 0);
                     alternatives.push({
                         date: candDate,
                         probeDestination: probeDest,
@@ -903,7 +917,7 @@ app.get('/api/gowilder-net/session', async (_req, res) => {
         const session = await getGowilderNetSession();
         res.json(session);
     } catch (err) {
-        res.status(500).json({ valid: false, error: err.message });
+        res.json({ valid: false, error: err.message });
     }
 });
 
@@ -922,23 +936,69 @@ app.get('/api/nearby-dates', async (req, res) => {
     }
 });
 
+app.get('/api/roundtrip', async (req, res) => {
+    const origin = cleanIata(req.query.origin || 'XNA');
+    const destination = cleanIata(req.query.destination || 'MIA');
+    const outboundDate = normalizeIsoDate(req.query.outboundDate || req.query.date || '2026-10-29');
+    const returnDate = normalizeIsoDate(req.query.returnDate || addDays(outboundDate || '2026-10-29', 3));
+    if (origin.length !== 3 || destination.length !== 3 || !outboundDate || !returnDate) {
+        return res.status(400).json({ error: 'origin, destination, outboundDate, and returnDate are required' });
+    }
+    const model = frontierRoutesModel();
+    const directHubs = (model.getRoutesPayload(origin) || { outbound: [] }).outbound.map(a => a.code);
+    const primaryHub = cleanIata(req.query.hub) || directHubs[0] || 'DEN';
+    const nextDay = addDays(outboundDate, 1);
+
+    try {
+        const [outboundDirect, hubLeg1, hubLeg2NextDay, returnDirect] = await Promise.all([
+            cache.getOrFetch({ origin, destination, isoDate: outboundDate }).catch(() => ({ flights: [] })),
+            primaryHub !== destination
+                ? cache.getOrFetch({ origin, destination: primaryHub, isoDate: outboundDate }).catch(() => ({ flights: [] }))
+                : Promise.resolve({ flights: [] }),
+            primaryHub !== destination
+                ? cache.getOrFetch({ origin: primaryHub, destination, isoDate: nextDay }).catch(() => ({ flights: [] }))
+                : Promise.resolve({ flights: [] }),
+            cache.getOrFetch({ origin: destination, destination: origin, isoDate: returnDate }).catch(() => ({ flights: [] })),
+        ]);
+
+        res.json({
+            origin,
+            destination,
+            hub: primaryHub,
+            outboundDate,
+            nextDay,
+            returnDate,
+            outboundFlights: stripFareMeta(mapFlightFares(outboundDirect.flights || [], false)),
+            hubSplitOutbound: {
+                leg1Date: outboundDate,
+                leg1Flights: stripFareMeta(mapFlightFares(hubLeg1.flights || [], false)),
+                leg2Date: nextDay,
+                leg2Flights: stripFareMeta(mapFlightFares(hubLeg2NextDay.flights || [], false)),
+            },
+            returnFlights: stripFareMeta(mapFlightFares(returnDirect.flights || [], false)),
+        });
+    } catch (err) {
+        res.status(500).json({ error: err.message || 'Round-trip lookup failed' });
+    }
+});
+
 app.get('/api/inbound', async (req, res) => {
     const destination = cleanIata(req.query.destination || req.query.origin);
     const isoDate = normalizeIsoDate(req.query.date);
     if (destination.length !== 3 || !isoDate) {
         return res.status(400).json({ error: 'destination (IATA) and date (YYYY-MM-DD) are required' });
     }
+    const model = frontierRoutesModel();
+    const nameOf = code => {
+        const a = model.listAirports().find(x => x.code === code);
+        return a ? a.city || a.name : code;
+    };
     try {
         const result = await fetchInboundFromGowilderNet({
             destination,
             isoDate,
             maxWorkers: Math.max(1, Math.min(10, Number(req.query.max_workers) || 10)),
         });
-        const model = frontierRoutesModel();
-        const nameOf = code => {
-            const a = model.listAirports().find(x => x.code === code);
-            return a ? a.city || a.name : code;
-        };
         const originsList = [];
         for (const [origCode, flights] of Object.entries(result.origins || {})) {
             store.upsertScrape({
@@ -954,7 +1014,7 @@ app.get('/api/inbound', async (req, res) => {
                 flights,
             });
         }
-        res.json({
+        return res.json({
             destination,
             date: isoDate,
             totalOrigins: originsList.length,
@@ -962,8 +1022,41 @@ app.get('/api/inbound', async (req, res) => {
             summary: result.summary,
         });
     } catch (err) {
-        console.error('Inbound search failed:', err.message);
-        res.status(500).json({ error: err.message || 'Inbound search failed' });
+        // Fallback for Vercel serverless (where Python curl_cffi isn't installed):
+        // scan candidate origins via the pure-Node Frontier HTTP cache
+        try {
+            const candidateOrigins = anywhereDestinations(destination).slice(0, 20);
+            const originsList = [];
+            const CONC = 3;
+            for (let i = 0; i < candidateOrigins.length; i += CONC) {
+                const slice = candidateOrigins.slice(i, i + CONC);
+                await Promise.all(
+                    slice.map(async origCode => {
+                        try {
+                            const r = await cache.getOrFetch({ origin: origCode, destination, isoDate });
+                            if (r.flights && r.flights.length) {
+                                originsList.push({
+                                    origin: origCode,
+                                    city: nameOf(origCode),
+                                    flights: stripFareMeta(mapFlightFares(r.flights, false)),
+                                });
+                            }
+                        } catch {
+                            /* ignore single route error */
+                        }
+                    })
+                );
+            }
+            return res.json({
+                destination,
+                date: isoDate,
+                totalOrigins: originsList.length,
+                origins: originsList,
+                summary: { source: 'node-fallback' },
+            });
+        } catch (fallbackErr) {
+            return res.status(500).json({ error: fallbackErr.message || 'Inbound search failed' });
+        }
     }
 });
 
